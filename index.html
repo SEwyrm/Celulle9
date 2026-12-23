@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#111b19">
-  <title>CELLULE9 — Transit</title>
-  <link rel="stylesheet" href="./game.css">
+  <title>CELLULE9 — Protocole de nuit</title>
+  <link rel="stylesheet" href="./game.css?v=nuit2">
 </head>
 <body>
   <canvas id="scene" aria-label="Vue du wagon en trois dimensions"></canvas>
@@ -20,6 +20,7 @@
     <div id="prompt"></div>
     <div class="objective"><div class="eyebrow" id="chapter">01 / LE PROTOCOLE</div><div id="objectiveText"></div><div class="steps"><i></i><i></i><i></i></div></div>
     <div id="transmission" role="status"></div>
+    <button id="journalButton" class="journal-button">J · Journal</button>
     <div id="touchMove"><div id="stick"></div></div>
     <button id="touchUse">ACTION</button>
     <div id="desktopHint">ZQSD / WASD · SOURIS · E POUR INTERAGIR</div>
@@ -30,14 +31,34 @@
       <div class="rule"></div>
       <div class="eyebrow" id="kicker">EXPÉRIENCE HORRIFIQUE · 01</div>
       <h1 id="title">CELLULE<span>9</span></h1>
-      <p id="description">Le train avance. Les protocoles changent. Traversez les wagons et découvrez ce que le réseau a prévu pour vous.</p>
+      <p id="description">Six wagons. Des dossiers effacés. Une présence qui attend vos erreurs. Explorez, récupérez les indices et déverrouillez chaque passage.</p>
       <button id="start" class="primary">Entrer dans le wagon <span>↗</span></button>
       <button id="restart" class="secondary" hidden>Recommencer la session</button>
       <div id="controls" class="controls">PC · ZQSD / WASD pour marcher, souris pour regarder, E pour agir.<br>Mobile · glissez à gauche pour marcher, à droite pour regarder.</div>
+      <label class="effects"><input type="checkbox" id="intense" checked> Apparitions et sons intenses</label>
       <div class="panel-foot"><span>ARCHIVES / C9</span><span>SESSION LOCALE</span></div>
     </div>
   </div>
+  <div id="dialog" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <section class="console">
+      <div class="eyebrow">CELLULE9 / TERMINAL DE TRANSIT</div>
+      <h2 id="dialogTitle"></h2>
+      <div id="dialogBody"></div>
+      <button id="closeDialog" class="secondary">Fermer</button>
+    </section>
+  </div>
+  <div id="scare" hidden aria-hidden="true">
+    <svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMid meet">
+      <path d="M150 12 C60 9 23 84 39 186 L65 298 Q100 370 150 376 Q207 366 238 285 L265 164 Q279 22 150 12Z" fill="#c4c6a9"/>
+      <path d="M45 119 Q92 85 134 132 L125 164 Q83 178 49 150Z M165 132 Q217 82 259 117 L249 154 Q210 177 174 163Z" fill="#172019"/>
+      <path d="M145 145 L119 226 Q150 242 176 221Z" fill="#667362"/>
+      <path d="M84 258 Q147 226 216 253 Q187 339 151 343 Q108 326 84 258Z" fill="#101611"/>
+      <path d="M98 262 L112 277 124 257 138 279 150 255 165 278 179 255 193 270 207 255" fill="none" stroke="#e1dec2" stroke-width="7"/>
+      <path d="M50 58 Q130 0 246 56 M50 76 Q132 20 254 73" fill="none" stroke="#394639" stroke-width="12"/>
+    </svg>
+    <span>PRÉSENCE DÉTECTÉE</span>
+  </div>
   <div id="error" hidden>WebGL est indisponible sur ce navigateur. Activez l’accélération graphique ou essayez un autre navigateur.</div>
-  <script src="./game.js" defer></script>
+  <script src="./game.js?v=nuit2" defer></script>
 </body>
 </html>
