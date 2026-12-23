@@ -6,6 +6,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
 #include "Sound/SoundBase.h"
 
 namespace
