@@ -5,6 +5,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
 #include "InputCoreTypes.h"
 
 ACellule9Pawn::ACellule9Pawn()
@@ -87,6 +88,7 @@ void ACellule9Pawn::TouchTick(float Dt)
 {
     auto* PC=Cast<APlayerController>(GetController());
     if (!PC) return;
+    PC->bEnableTouchEvents=true;
     int32 W=0,H=0; PC->GetViewportSize(W,H);
     if (W<=0 || H<=0) return;
     const float Scale=FMath::Max(1.f,H/720.f);
