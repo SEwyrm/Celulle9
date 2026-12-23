@@ -32,8 +32,11 @@ void ACellule9HUD::DrawHUD()
         }
         else
         {
-            DrawRect(Ink,18*S,H-48*S,FMath::Min(W-36*S,560*S),35*S);
-            DrawText(Director->Objective(),Paper,29*S,H-41*S,GEngine->GetSmallFont(),1.0f*S);
+            DrawRect(Ink,18*S,H-75*S,FMath::Min(W-36*S,560*S),62*S);
+            DrawText(Director->Objective(),Paper,29*S,H-68*S,GEngine->GetSmallFont(),1.0f*S);
+            if (!P || !P->bTouchUI)
+                DrawText(TEXT("ZQSD / WASD  -  SOURIS  -  E : ACTION"),Signal,29*S,H-40*S,
+                    GEngine->GetSmallFont(),.9f*S);
             FString Line=Director->Transmission();
             if (!Line.IsEmpty())
             {
