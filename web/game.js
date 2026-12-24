@@ -1,8 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { buildWorld } from './world.js?v=house6';
+import { buildWorld } from './world.js?v=house7';
 import { createAudio } from './audio.js?v=house10';
 import * as art from './art.js?v=house2';
-import { DOCS, goal, hint } from './story.js?v=house5';
+import { DOCS, goal, hint } from './story.js?v=house6';
 
 const $ = id => document.getElementById(id), canvas = $('scene');
 const coarse = matchMedia('(pointer:coarse)').matches;
@@ -279,7 +279,7 @@ function interact() {
     case 'buildingTape': if (!f.tapeHeard) { f.tapeHeard = true; audio.play('paper'); openModal('<small>CASSETTE — ARCHIVE 04</small><h2>Transcription</h2><p>« Sujet : Camille. La maison n’était que le premier environnement. Le protocole doit être poursuivi dans le complexe inférieur. Récupérer le dossier avant toute évacuation. »</p><p>Une seconde voix, inaudible, semble répondre depuis la bande.</p>'); button('ÉJECTER LA CASSETTE', closeModal, $('panel'), 'primary'); save(); sync(); } else msg('La cassette tourne en boucle sur la même phrase.'); break;
     case 'buildingExit': if (f.tapeHeard) { f.facilityEntered = true; audio.play('slam'); teleport('facility', 130, 4.7, 0); } else locked('Le verrou magnétique est actif. Examinez d’abord la cassette.'); break;
     case 'facilityFuseA': case 'facilityFuseB': case 'facilityFuseC': { const key = a.slice(-1); if (f['fuse' + key]) msg('Le relais est déjà enclenché.'); else { f['fuse' + key] = true; audio.play('slam'); save(); sync(); msg('Relais ' + key + ' rétabli. Un voyant s’allume au-dessus du tableau.'); } break; }
-    case 'facilityConsole': if (f.fuseA && f.fuseB && f.fuseC) { if (!f.facilityPower) { f.facilityPower = true; audio.play('tick'); save(); sync(); } openModal('<small>TERMINAL CENTRAL — SESSION 03:17</small><h2>Dossier CAMILLE</h2><p>SUJET : CAMILLE / ÂGE AU DÉBUT DU PROTOCOLE : 8 ANS.</p><p>Le bâtiment, la maison et les souvenirs ont été reconstruits pour provoquer une réponse émotionnelle. Le sujet n’a jamais quitté le site.</p><p>Dernière note : « Si elle atteint le terminal, ne lui montrez pas la caméra 06. »</p>'); button('FERMER LE TERMINAL', closeModal, $('panel'), 'primary'); f.terminalRead = true; save(); } else locked('Le terminal est hors tension. Trois relais doivent être réenclenchés.'); break;
+    case 'facilityConsole': if (f.fuseA && f.fuseB && f.fuseC) { if (!f.facilityPower) { f.facilityPower = true; audio.play('tick'); save(); sync(); } openModal('<small>TERMINAL CENTRAL — SESSION 03:17</small><h2>Dossier CAMILLE</h2><p>SUJET : CAMILLE / ÂGE AU DÉBUT DU PROTOCOLE : 8 ANS.</p><p>Le bâtiment, la maison et les souvenirs ont été reconstruits pour provoquer une réponse émotionnelle. Le sujet n’a jamais quitté le site.</p><p>Dernière note : « Si elle atteint le terminal, ne lui montrez pas la caméra 06. »</p>'); button('FERMER LE TERMINAL', closeModal, $('panel'), 'primary'); f.terminalRead = true; sync(); save(); } else locked('Le terminal est hors tension. Trois relais doivent être réenclenchés.'); break;
     case 'facilityExit': if (f.terminalRead) { f.campaignComplete = true; save(); openModal('<small>FIN DE L’ACTE VI</small><h2>CAMÉRA 06</h2><p>L’écran s’allume tout seul. La caméra montre la maison, exactement comme vous l’avez quittée.</p><p>Dans le couloir, une silhouette se tient face à l’objectif. Elle lève lentement la tête.</p><p>Le flux vidéo se coupe. Sur le moniteur : « PROTOCOLE NON TERMINÉ ».</p>'); button('RETOURNER AU MENU', () => { store.del(SAVE); location.reload(); }, $('panel'), 'primary'); } else locked('Le verrou reste fermé. Consultez d’abord le terminal central.'); break;
   }
 }
