@@ -25,6 +25,12 @@ void ACellule9HUD::DrawHUD()
         DrawText(TEXT("NE REPONDS PAS"),Signal,30*S,53*S,GEngine->GetSmallFont(),1.05f*S);
         DrawRect(Ink,18*S,H-66*S,FMath::Min(W-36*S,560*S),52*S);
         DrawText(TEXT("ZQSD / WASD  -  SOURIS  -  E : EXAMINER"),Paper,29*S,H-54*S,GEngine->GetSmallFont(),1.0f*S);
+        FString HousePrompt=P ? P->FocusPrompt() : FString();
+        if (!HousePrompt.IsEmpty())
+        {
+            DrawRect(Ink,W*.5f-165*S,H*.68f,330*S,38*S);
+            DrawText(HousePrompt,Paper,W*.5f-150*S,H*.68f+8*S,GEngine->GetSmallFont(),1.0f*S);
+        }
     }
     if (Director.IsValid())
     {
