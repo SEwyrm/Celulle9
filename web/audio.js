@@ -147,6 +147,24 @@ export function createAudio() {
     }
   }
 
+  // Voix enregistrées du joueur : fichiers placés dans /assets/voices/.
+  const recordedVoices = {};
+  function voiceClip(name) {
+    if (!on || document.hidden) return false;
+    const allowed = ['derriere', 'depeche', 'je_sais', 'ohhhh', 'depeche_le_k'];
+    if (!allowed.includes(name)) return false;
+    try {
+      const previous = recordedVoices[name];
+      if (previous) { previous.pause(); previous.currentTime = 0; }
+      const audio = new Audio(`./assets/voices/${name}.mp3`);
+      audio.preload = 'auto';
+      audio.volume = name === 'ohhhh' ? 1 : .82;
+      recordedVoices[name] = audio;
+      audio.play().catch(() => {});
+      return true;
+    } catch (e) { return false; }
+  }
+
   function doorKnock() {
     if (!ctx || !on) return;
     // Cinq coups sourds, rapprochés, comme frappés contre une porte épaisse.
@@ -201,7 +219,8 @@ export function createAudio() {
   return {
     init,
     voice,
-    scream() { if (ctx && on) voice('AAAAAAH !', 'scream'); },
+    voiceClip,
+    scream() { if (ctx && on && !voiceClip('ohhhh')) voice('AAAAAAH !', 'scream'); },
     play(name, arg) { if (ctx && on) sfx[name](arg); },
     note(freq) { if (ctx && on) tone(freq); },
     tension(v) { tension = v; },
