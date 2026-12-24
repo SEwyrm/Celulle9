@@ -1,48 +1,36 @@
-# CELLULE9 / THE HOUSE
+# THE HOUSE — 03:17
 
-Le dépôt contient actuellement deux bases distinctes :
+Le dépôt conserve deux bases séparées :
 
-- **THE HOUSE — 03:17** : prototype jouable dans le navigateur (racine et dossier `web/`).
-- **CELLULE9 Unreal** : ancien prototype indépendant en wagons de transit. Il sert de base technique Unreal, mais **ce n'est pas encore THE HOUSE**.
+- **Prototype web** : ancienne version jouable, conservée pour référence et pour les tests rapides.
+- **THE HOUSE Unreal Engine 5.9** : nouvelle direction de production, PC en premier. Le projet est en cours de reconstruction ; le niveau généré est un premier blockout architectural et PBR, pas un jeu AAA terminé.
 
-## Direction du projet
+## Direction artistique
 
-La priorité validée est une refonte **PC en premier**, avec une ambition visuelle horrifique réaliste. La version iPhone sera adaptée ensuite, avec un profil de rendu et des contrôles tactiles dédiés.
+Horreur psychologique réaliste, maison familiale du nord de la France, fin d'automne, 03:17.
+Palette : bois ancien brun froid, plâtre jauni, carrelage usé, métal oxydé, tissus délavés, lumière tungstène malade et extérieurs bleu pétrole.
+Mise en scène : espaces domestiques crédibles, composition lisible, couloirs qui écrasent la perspective, fenêtres froides, sous-sol humide, forêt dense autour de la maison. Pas de néons décoratifs ni d'esthétique sci-fi.
 
-Un rendu AAA ne peut pas être obtenu par de simples réglages graphiques. Il faudra intégrer et valider de vrais environnements et objets 3D, des matériaux PBR, des éclairages travaillés, des animations, une créature crédible et une mise en scène sonore. Aucun de ces éléments ne doit être considéré comme terminé tant qu'il n'est pas présent dans le projet et testé en jeu.
+## Construire le premier niveau Unreal
 
-## THE HOUSE (prototype web actuel)
+1. Ouvrir CELLULE9.uproject avec **Unreal Engine 5.9**.
+2. Vérifier que le plugin **Python Editor Script** est activé, puis redémarrer l'éditeur si nécessaire.
+3. Dans Unreal : **Tools → Execute Python Script**.
+4. Exécuter Content/Python/build_the_house.py.
+5. Le script crée les textures albedo, normal et ORM dans Saved/THE_HOUSE_PBR, les importe dans /Game/THE_HOUSE/Textures, construit les matériaux PBR et génère la map /Game/THE_HOUSE/Maps/L_House_Prototype.
+6. Ouvrir cette map depuis le Content Browser et lancer Play. Le PlayerStart est placé dans l'entrée.
 
-Horreur en vue subjective : revenir dans la maison familiale, comprendre la disparition de sa mère et en sortir. Entrée, salon, cuisine, bureau, chambre, grenier et cave ; énigmes, deux issues et sons synthétisés.
+Le niveau source historique CELLULE9 / wagons est conservé. Le GameMode n'instancie plus le décor du train dans la map THE HOUSE et respecte le PlayerStart.
 
-- **PC** · ZQSD / WASD ou flèches, souris, **E** agir, **F** lampe, **J** journal, **H** indice, **Maj** courir, **Échap** pause.
-- **Mobile** · joystick à gauche, glisser pour regarder, boutons **ACTION** et **LAMPE**.
-- **En local** · `python3 -m http.server` puis ouvrir `http://localhost:8000` (les modules ne se chargent pas en ouvrant le fichier directement).
+## État honnête du travail
 
-| Fichier | Rôle |
-| --- | --- |
-| `web/game.js` | commandes, énigmes, évènements |
-| `web/world.js` | construction de la maison |
-| `web/story.js` | textes, objectifs, indices |
-| `web/audio.js` | bande son |
-| `web/art.js` | textures et visage |
+- [x] Retour à la dernière base du jeu avant les changements de distribution/cache Cloudflare.
+- [x] Séparation du GameMode historique et du niveau THE HOUSE.
+- [x] Générateur d'environnement Unreal avec architecture, mobilier et six matériaux à textures PBR (albedo, normal, AO/roughness/metallic packés).
+- [x] Éclairage pratique, fog et première composition intérieure.
+- [ ] Modèles sculptés/maillés de qualité production, UV propres et textures haute résolution.
+- [ ] Animations de personnage et de créature, interactions complètes, cinématiques et sound design final.
+- [ ] Compilation Unreal, validation visuelle et profil de performances PC.
+- [ ] Adaptation iPhone seulement après validation PC.
 
-## Base Unreal Engine 5.9
-
-Le projet Unreal présent dans ce dépôt est encore un prototype en wagons. Il n'a pas encore été converti en maison et ne contient pas de bibliothèque d'assets réalistes.
-
-### Première préparation PC
-
-Le fichier `Config/DefaultEngine.ini` active maintenant une base de rendu PC avec Lumen, les réflexions Lumen, Virtual Shadow Maps, Nanite et l'anti-aliasing temporel. Ces options préparent le projet mais ne créent pas, à elles seules, des graphismes réalistes. La compilation et le rendu doivent être validés dans Unreal Engine 5.9.
-
-### Étapes restantes avant une vraie version haut de gamme
-
-1. Construire le niveau de la maison et remplacer progressivement le décor provisoire en wagons.
-2. Intégrer des assets 3D de qualité professionnelle : architecture, mobilier, accessoires et créature.
-3. Créer les matériaux PBR et les éclairages cinématiques, puis valider les performances sur PC.
-4. Ajouter animations, interactions, séquences de peur et mixage audio.
-5. Une fois la version PC stable, créer un profil mobile avec niveaux de détail, textures, éclairage et contrôles adaptés.
-
-### État réel
-
-La configuration graphique PC a été préparée dans le dépôt. **La refonte 3D de THE HOUSE n'est pas encore réalisée**, et aucune compilation Unreal ni validation visuelle n'a été effectuée dans cette session. Le prototype web reste la version jouable actuelle.
+**Important :** le générateur crée les assets et le niveau dans l'éditeur Unreal ; ces fichiers binaires .uasset / .umap sont générés localement par Unreal et ne sont pas présents dans Git tant qu'ils ne sont pas exportés/ajoutés. Le script doit encore être exécuté et validé dans Unreal 5.9. Aucune compilation ou validation en jeu n'est revendiquée ici.
