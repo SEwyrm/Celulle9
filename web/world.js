@@ -5,7 +5,24 @@ import * as art from './art.js?v=house2';
 export function buildWorld(scene) {
   const colliders = [], doors = {}, refs = {};
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: .88, ...o });
-  const flat = (color, rough = .85, metal = 0) => std({ color, roughness: rough, metalness: metal });
+  // Grain procédural partagé : relief subtil sur béton, bois, tissu et métal peint.
+  const grainCanvas = document.createElement('canvas'); grainCanvas.width = grainCanvas.height = 128;
+  const grainCtx = grainCanvas.getContext('2d'), grainImage = grainCtx.createImageData(128, 128);
+  let grainSeed = 9173;
+  for (let i = 0; i < grainImage.data.length; i += 4) {
+    grainSeed = (grainSeed * 1664525 + 1013904223) >>> 0;
+    const n = 92 + (grainSeed >>> 24);
+    grainImage.data[i] = grainImage.data[i + 1] = grainImage.data[i + 2] = n;
+    grainImage.data[i + 3] = 255;
+  }
+  grainCtx.putImageData(grainImage, 0, 0);
+  const grainTexture = new THREE.CanvasTexture(grainCanvas);
+  grainTexture.wrapS = grainTexture.wrapT = THREE.RepeatWrapping;
+  grainTexture.repeat.set(3, 3); grainTexture.colorSpace = THREE.NoColorSpace;
+  const flat = (color, rough = .85, metal = 0) => std({
+    color, roughness: rough, metalness: metal, bumpMap: grainTexture,
+    bumpScale: metal > .3 ? .012 : .028
+  });
   const M = {
     hall: std({ map: art.wallpaper('#59513f', '#3b3b2c') }), salon: std({ map: art.wallpaper('#5a3633', '#3e2525') }),
     kitchen: std({ map: art.wallpaper('#59604f', '#495241') }), study: std({ map: art.wallpaper('#33473f', '#283a33') }),
