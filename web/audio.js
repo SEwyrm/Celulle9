@@ -201,7 +201,7 @@ export function createAudio() {
   return {
     init,
     voice,
-    scream() { if (ctx && on) { sfx.scream(); voice('AAAAAAH !', 'scream'); } },
+    scream() { if (ctx && on) voice('AAAAAAH !', 'scream'); },
     play(name, arg) { if (ctx && on) sfx[name](arg); },
     note(freq) { if (ctx && on) tone(freq); },
     tension(v) { tension = v; },
