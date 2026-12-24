@@ -97,6 +97,7 @@ public:
 private:
     UPROPERTY() UCameraComponent* Camera;
     TWeakObjectPtr<ACellule9Terminal> Focus;
+    TWeakObjectPtr<AActor> HouseFocus;
     float TraceClock = 0.f;
     int32 MoveFinger = -1;
     int32 LookFinger = -1;
