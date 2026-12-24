@@ -156,11 +156,25 @@ export function createAudio() {
     try {
       const previous = recordedVoices[name];
       if (previous) { previous.pause(); previous.currentTime = 0; }
-      const audio = new Audio(`./assets/voices/${name}.mp3`);
+      const audio = new Audio(new URL(`../assets/voices/${name}.mp3`, import.meta.url).href);
       audio.preload = 'auto';
       audio.volume = name === 'ohhhh' ? 1 : .82;
+      audio.onerror = () => {
+        delete recordedVoices[name];
+        const fallback = {
+          derriere: 'Je suis juste derrière toi…',
+          depeche: 'Dépêche-toi…',
+          je_sais: 'Je sais que tu es là…',
+          ohhhh: 'AAAAAAH !',
+          depeche_le_k: 'Dépêche-toi…'
+        };
+        voice(fallback[name] || 'Viens ici…', name === 'ohhhh' ? 'scream' : 'whisper');
+      };
       recordedVoices[name] = audio;
-      audio.play().catch(() => {});
+      audio.play().catch(() => {
+        delete recordedVoices[name];
+        voice(name === 'ohhhh' ? 'AAAAAAH !' : 'Viens ici…', name === 'ohhhh' ? 'scream' : 'whisper');
+      });
       return true;
     } catch (e) { return false; }
   }
