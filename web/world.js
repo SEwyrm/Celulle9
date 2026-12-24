@@ -364,5 +364,22 @@ export function buildWorld(scene) {
   box(0, 1.2, 0, 1.5, 2.4, .16, rust, refs.buildingExit);
   collide(105, -3.8, 1.6, .3);
 
+  // ───── ACTE VI — Complexe souterrain ─────
+  const labFloor = flat(0x252a29), labWall = flat(0x343a38), labMetal = flat(0x555b56, .42, .55), warning = flat(0x6f241b, .45, .2);
+  box(130, -.16, 0, 12, .3, 12, labFloor); box(130, 3.15, 0, 12, .25, 12, labWall);
+  box(124, 1.5, 0, .22, 3, 12, labWall); box(136, 1.5, 0, .22, 3, 12, labWall);
+  box(130, 1.5, -6, 12, 3, .22, labWall); box(130, 1.5, 6, 4.5, 3, .22, labWall);
+  box(126.25, 1.5, 6, 4.5, 3, .22, labWall); box(133.75, 1.5, 6, 4.5, 3, .22, labWall);
+  collide(124, 0, .3, 12); collide(136, 0, .3, 12); collide(130, -6, 12, .3); collide(126.25, 6, 4.5, .3); collide(133.75, 6, 4.5, .3);
+  for (let x = 125; x <= 135; x += 2) { box(x, 2.86, 0, .08, .08, 11.5, labMetal); box(x, .12, 0, .06, .12, 11.5, labMetal); }
+  for (const z of [-4.5, 0, 4.5]) box(130, 2.92, z, 10.8, .07, .08, warning);
+  const fusePositions = [['A', 126.2, -1.6], ['B', 133.8, -1.6], ['C', 130, 2.5]];
+  for (const [id, x, z] of fusePositions) { const g = group(x, 0, z, 0, 'facilityFuse' + id); box(0, 1.35, 0, .82, 1.05, .28, labMetal, g); box(0, 1.42, -.16, .56, .56, .025, flat(0x111614), g); box(0, 1.48, -.19, .12, .34, .08, warning, g); for (const side of [-1, 1]) cyl(side * .28, 1.82, -.16, .035, .06, flat(0xb78d55), g); box(0, 2.05, -.17, .35, .08, .04, flat(0x9c3025), g); }
+  const terminal = group(130, 0, -4.65, 0, 'facilityConsole'); box(0, 1.15, 0, 1.5, 1.55, .55, labMetal, terminal); box(0, 1.65, -.29, 1.12, .72, .035, flat(0x142522), terminal); box(0, .45, -.3, .9, .06, .04, warning, terminal);
+  const blastDoor = group(130, 0, -5.72, 0, 'facilityExit'); box(0, 1.35, 0, 1.8, 2.7, .22, labMetal, blastDoor); box(0, 2.72, -.14, 2.1, .14, .3, warning, blastDoor);
+  for (const [x, z] of [[125.3, 3.7], [134.7, 3.7]]) { solid(x, .48, z, 1.2, .9, 2.1, labMetal); box(x, 1.02, z - .25, .92, .08, 1.35, flat(0x8b887c)); box(x, 1.12, z - .25, .72, .015, .9, flat(0xbdb59e)); }
+  bloodPool(130, .2, 2.2, 1.1, 41); bloodStain(124.12, 1.35, -2.8, Math.PI / 2, 1.1, 1.5, 42); bloodStain(135.88, 1.45, 2.8, -Math.PI / 2, 1.05, 1.4, 43);
+  for (let i = 0; i < 6; i++) { const folder = group(127.2 + i * .7, .03, -3.2 + (i % 2) * .25); box(0, .04, 0, .42, .08, .3, i % 2 ? warning : flat(0x7d7159), folder); }
+
   return { colliders, doors, refs };
 }
