@@ -69,13 +69,7 @@ let yaw = 0, pitch = 0, playing = false, zone = 'house';
 let f = {}, docs = [], candleSeq = [], lit = false, lightOn = true;
 let chase = false, grace = 0, flicker = 0, eventClock = 20, apparition = 0, mirrorTime = 0, noticeTime = 0, stepDist = 0, tickClock = 0, rayClock = 0, focus = null;
 let queue = [], lastVoiceFocus = null, lastVoiceAt = 0, walkVoiceDistance = 0, screamClock = 55;
-function ghostVoice(line, force = false) {
-  const now = performance.now();
-  if (!force && now - lastVoiceAt < 6500) return;
-  lastVoiceAt = now;
-  const clip = /derrière|derriere|juste derrière/i.test(line) ? 'derriere' : /dépêche|depeche|vite|cours/i.test(line) ? 'depeche' : 'je_sais';
-  if (!audio.voiceClip(clip)) audio.voice(line);
-}
+// Les voix ne sont jamais liées aux interactions : elles sont jouées par les événements aléatoires.
 // Les évènements différés attendent la fin d'une pause ou d'une lecture.
 const later = (ms, fn) => queue.push({ t: ms / 1000, fn });
 let screamers = store.get('house-screamers') !== false;
@@ -246,16 +240,6 @@ function locked(t) { audio.play('locked'); msg(t); }
 function interact() {
   if (!playing || !focus) return;
   const a = focus;
-  const reactions = {
-    letter: 'Non… ne lis pas cette lettre…', photo: 'Tu te souviens de cette photo, Camille ?',
-    clock: 'Trois heures dix-sept… toujours la même heure.', piano: 'Cette mélodie… je te la chantais quand tu étais petit.',
-    fridge: 'Regarde derrière toi…', calendar: 'Le quatorze octobre… le jour où tout a commencé.',
-    crochet: 'Laisse ça… tu vas en avoir besoin pour ouvrir ce qui doit rester fermé.',
-    journal: 'Ce carnet aurait dû rester caché.', score: 'Joue la mélodie… tu connais la suite.',
-    mirror: 'Ne regarde pas trop longtemps dans le miroir.', drawing: 'Ce dessin… ce n’est pas un dessin.',
-    trunk: 'Tu as enfin retrouvé la boîte…', hatch: 'Ne monte pas…', cellar: 'Tu n’aurais jamais dû descendre ici.'
-  };
-  if (reactions[a]) ghostVoice(reactions[a], true);
   if (a.startsWith('candle:')) return lightCandle(a.slice(7));
   const openDoor = flag => { f[flag] = true; audio.play('creak'); sync(); save(); };
   switch (a) {
