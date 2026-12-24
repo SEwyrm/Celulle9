@@ -180,7 +180,8 @@ def build_room(m):
     # Heavy timber leaves in the interior doorways.
     for x in (-190,190):
         for y in (-550,0,550):
-            box((x,y,125),(18,92,245),m["M_Wood_Aged"])
+            door=box((x,y,125),(18,92,245),m["M_Wood_Aged"])
+            door.tags.append(unreal.Name("HouseDoor"))
             box((x+(-13 if x<0 else 13),y+34,125),(4,5,12),m["M_Metal_Oxidized"])
     # Scattered papers, wall pictures, trim and fixtures.
     for i in range(18):
