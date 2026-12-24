@@ -332,7 +332,7 @@ export function buildWorld(scene) {
   refs.forestTrail = group(60, 0, -3.2, 0, 'forestTrail');
   box(0, 1.2, 0, .8, 1.4, .08, flat(0x594a35), refs.forestTrail);
   box(0, 1.2, -.05, .58, .08, .02, flat(0xb39a62), refs.forestTrail);
-  refs.buildingDoor = group(72, 0, 0, 0, 'buildingDoor');
+  refs.buildingDoor = group(72, 0, -1.2, 0, 'buildingDoor');
   box(0, 1.25, 0, 1.5, 2.5, .18, flat(0x171817), refs.buildingDoor);
   box(0, 2.7, -.02, 2.2, .16, .3, flat(0x332c25), refs.buildingDoor);
   // ───── ACTE V — Bâtiment abandonné ─────
