@@ -62,11 +62,29 @@ void ACellule9Pawn::Use()
         UGameplayStatics::OpenLevel(this,FName(*UGameplayStatics::GetCurrentLevelName(this,true)));
         return;
     }
-    if (Focus.IsValid()) Focus->Interact();
+    if (Focus.IsValid()) { Focus->Interact(); return; }
+    if (HouseFocus.IsValid() && HouseFocus->ActorHasTag(TEXT("HouseDoor")))
+    {
+        FRotator DoorRotation=HouseFocus->GetActorRotation();
+        if (HouseFocus->ActorHasTag(TEXT("HouseDoorOpen")))
+        {
+            DoorRotation.Yaw-=88.f;
+            HouseFocus->Tags.Remove(TEXT("HouseDoorOpen"));
+        }
+        else
+        {
+            DoorRotation.Yaw+=88.f;
+            HouseFocus->Tags.AddUnique(TEXT("HouseDoorOpen"));
+        }
+        HouseFocus->SetActorRotation(DoorRotation);
+    }
 }
 FString ACellule9Pawn::FocusPrompt() const
 {
-    return Focus.IsValid() ? Focus->Prompt() : FString();
+    if (Focus.IsValid()) return Focus->Prompt();
+    if (HouseFocus.IsValid() && HouseFocus->ActorHasTag(TEXT("HouseDoor")))
+        return HouseFocus->ActorHasTag(TEXT("HouseDoorOpen")) ? TEXT("[ E ]  FERMER LA PORTE") : TEXT("[ E ]  OUVRIR LA PORTE");
+    return FString();
 }
 void ACellule9Pawn::Tick(float Dt)
 {
@@ -79,10 +97,13 @@ void ACellule9Pawn::Tick(float Dt)
     FHitResult Hit;
     const FVector Start=Camera->GetComponentLocation();
     FCollisionQueryParams Params(SCENE_QUERY_STAT(C9Interact),false,this);
-    if (GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*260,
+    if (GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*300,
         ECC_Visibility,Params))
+    {
         Focus=Cast<ACellule9Terminal>(Hit.GetActor());
-    else Focus.Reset();
+        HouseFocus=(!Focus.IsValid() && Hit.GetActor()->ActorHasTag(TEXT("HouseDoor"))) ? Hit.GetActor() : nullptr;
+    }
+    else { Focus.Reset(); HouseFocus.Reset(); }
 }
 void ACellule9Pawn::TouchTick(float Dt)
 {
