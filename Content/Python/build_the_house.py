@@ -6,6 +6,7 @@ ROOT="/Game/THE_HOUSE"; TEX=ROOT+"/Textures"; MATS=ROOT+"/Materials"; MAPS=ROOT+
 CUBE=unreal.load_asset("/Engine/BasicShapes/Cube.Cube")
 CYL=unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
 SPHERE=unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")
+CONE=unreal.load_asset("/Engine/BasicShapes/Cone.Cone")
 V=unreal.Vector; R=unreal.Rotator
 ASSETS=unreal.EditorAssetLibrary; TOOLS=unreal.AssetToolsHelpers.get_asset_tools(); EDIT=unreal.MaterialEditingLibrary
 random.seed(317)
@@ -91,7 +92,8 @@ def pbr(name,maps,tiling):
 def materials():
     specs={"M_Wood_Aged":("wood",(91,55,34),2.0),"M_Wall_Plaster":("plaster",(119,112,96),2.8),
     "M_Tile_Stone":("tile",(66,65,58),3.0),"M_Concrete_Damp":("concrete",(48,52,49),2.2),
-    "M_Metal_Oxidized":("metal",(61,69,65),3.0),"M_Fabric_Dark":("fabric",(54,43,38),2.0)}
+    "M_Metal_Oxidized":("metal",(61,69,65),3.0),"M_Fabric_Dark":("fabric",(54,43,38),2.0),
+    "M_Forest_Ground":("concrete",(34,47,34),2.2),"M_Tree_Bark":("wood",(43,29,20),2.0),"M_Leaves":("fabric",(31,48,35),2.0)}
     out={}
     for name,(kind,base,tile) in specs.items():
         f=make_maps(name,kind,base)
@@ -106,6 +108,7 @@ def actor(mesh,loc,scale,mat=None,rot=None,collision=True):
 def box(loc,size,mat,rot=None): return actor(CUBE,loc,(size[0]/100,size[1]/100,size[2]/100),mat,rot)
 def cylinder(loc,radius,height,mat): return actor(CYL,loc,(radius/50,radius/50,height/100),mat)
 def sphere(loc,radius,mat): return actor(SPHERE,loc,(radius/50,radius/50,radius/50),mat)
+def cone(loc,radius,height,mat): return actor(CONE,loc,(radius/50,radius/50,height/100),mat)
 def wall_x(x,y1,y2,z,thick,height,mat): box((x,(y1+y2)/2,z),(thick,y2-y1,height),mat)
 def wall_y(y,x1,x2,z,thick,height,mat): box(((x1+x2)/2,y,z),(x2-x1,thick,height),mat)
 def lamp(loc,color=(255,190,130),intensity=850):
@@ -192,11 +195,64 @@ def build_room(m):
     for i in range(7): box((0,900+i*48,-i*18),(150,48,18),m["M_Concrete_Damp"])
     for x,y in [(-800,-650),(-800,650),(800,-650),(800,650),(0,-700),(0,0),(0,700)]: lamp((x,y,255),(255,194,139),650 if y else 500)
 
+
+def build_exterior(m):
+    # Wet, overgrown garden and a narrow approach to the front door.
+    box((0,0,-75),(7200,7200,70),m["M_Forest_Ground"])
+    box((0,-1700,-34),(430,1500,24),m["M_Concrete_Damp"])
+    for side in (-1,1):
+        for row,y in enumerate((-2050,-1250,-400,500,1400,2250)):
+            for j in range(3):
+                x=side*(1750+j*520+(row%2)*180)
+                if abs(x)<1500 and -1100<y<1100: continue
+                trunk_h=260+random.randint(-35,80)
+                cylinder((x,y,trunk_h/2-35),18+random.randint(0,8),trunk_h,m["M_Tree_Bark"])
+                cone((x,y,trunk_h+30),145,280,m["M_Leaves"])
+                cone((x,y,trunk_h+155),112,235,m["M_Leaves"])
+    for i in range(24):
+        x=random.choice((-1,1))*random.randint(1500,2700); y=random.randint(-1800,1800)
+        cylinder((x,y,8),random.randint(5,11),random.randint(70,170),m["M_Tree_Bark"])
+    for side in (-1,1):
+        for y in range(-1700,1800,180):
+            x=side*1580
+            cylinder((x,y,55),7,110,m["M_Tree_Bark"])
+            box((x,y,105),(12,12,12),m["M_Tree_Bark"])
+        for y in range(-1600,1700,360):
+            box((side*1580,y,45),(12,360,8),m["M_Tree_Bark"])
+    lamp((0,-1250,260),(158,183,190),420)
+
+def build_basement(m):
+    # A fully dressed subterranean service room, offset beyond the north service wing.
+    box((0,2350,-560),(1500,1250,35),m["M_Concrete_Damp"])
+    box((0,2350,-210),(1500,1250,25),m["M_Concrete_Damp"])
+    wall_x(-750,1725,2975,-385,30,350,m["M_Concrete_Damp"])
+    wall_x(750,1725,2975,-385,30,350,m["M_Concrete_Damp"])
+    wall_y(2975,-750,750,-385,30,350,m["M_Concrete_Damp"])
+    wall_y(1725,-750,-170,-385,30,350,m["M_Concrete_Damp"])
+    wall_y(1725,170,750,-385,30,350,m["M_Concrete_Damp"])
+    for x in (-520,520):
+        for y in (1950,2700):
+            box((x,y,-385),(70,70,350),m["M_Metal_Oxidized"])
+    for z in (-270,-315):
+        cylinder((0,2350,z),12,1450,m["M_Metal_Oxidized"])
+    box((-260,2550,-465),(420,300,160),m["M_Metal_Oxidized"])
+    box((-260,2550,-360),(320,240,55),m["M_Wood_Aged"])
+    for x in (-390,-260,-130):
+        cylinder((x,2390,-350),18,170,m["M_Metal_Oxidized"])
+    box((390,2180,-470),(300,90,160),m["M_Wood_Aged"])
+    for i in range(6):
+        box((390,2140+i*28,-390),(260,8,7),m["M_Metal_Oxidized"])
+    for x,y in [(-620,1850),(620,1850),(-620,2850),(620,2850),(0,2300)]:
+        lamp((x,y,-260),(184,42,27),220)
+    for i in range(9):
+        box((0,1040+i*58,-20-i*34),(190,62,20),m["M_Concrete_Damp"])
+    box((0,1600,-330),(260,260,20),m["M_Metal_Oxidized"])
+
 def build():
     for p in (ROOT,TEX,MATS,MAPS): mkdir(p)
-    if not CUBE or not CYL or not SPHERE: raise RuntimeError("Basic engine meshes missing.")
+    if not CUBE or not CYL or not SPHERE or not CONE: raise RuntimeError("Basic engine meshes missing.")
     if not unreal.EditorLevelLibrary.new_level(MAPS+"/L_House_Prototype"): raise RuntimeError("Could not create level.")
-    m=materials(); build_room(m)
+    m=materials(); build_exterior(m); build_room(m); build_basement(m)
     unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.PlayerStart,V(0,-820,105),R(0,0,0))
     sky=unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.SkyLight,V(0,0,0),R(0,0,0)); sky.light_component.set_intensity(.35)
     sun=unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.DirectionalLight,V(0,0,500),R(-18,-35,0)); sun.light_component.set_intensity(.35)
