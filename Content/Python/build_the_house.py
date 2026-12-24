@@ -23,7 +23,7 @@ def png(path,w,h,pixels):
     with open(path,"wb") as f: f.write(data)
 
 def make_maps(name,kind,base):
-    n=256; rng=random.Random(317+sum(map(ord,name))); heights=[0.0]*(n*n); albedo=[]
+    n=512; rng=random.Random(317+sum(map(ord,name))); heights=[0.0]*(n*n); albedo=[]
     for y in range(n):
         for x in range(n):
             noise=rng.random()
@@ -90,10 +90,10 @@ def pbr(name,maps,tiling):
     EDIT.recompile_material(mat); ASSETS.save_loaded_asset(mat); return mat
 
 def materials():
-    specs={"M_Wood_Aged":("wood",(91,55,34),2.0),"M_Wall_Plaster":("plaster",(119,112,96),2.8),
-    "M_Tile_Stone":("tile",(66,65,58),3.0),"M_Concrete_Damp":("concrete",(48,52,49),2.2),
-    "M_Metal_Oxidized":("metal",(61,69,65),3.0),"M_Fabric_Dark":("fabric",(54,43,38),2.0),
-    "M_Forest_Ground":("concrete",(34,47,34),2.2),"M_Tree_Bark":("wood",(43,29,20),2.0),"M_Leaves":("fabric",(31,48,35),2.0)}
+    specs={"M_Wood_Aged":("wood",(91,55,34),8.0),"M_Wall_Plaster":("plaster",(119,112,96),12.0),
+    "M_Tile_Stone":("tile",(66,65,58),20.0),"M_Concrete_Damp":("concrete",(48,52,49),12.0),
+    "M_Metal_Oxidized":("metal",(61,69,65),4.0),"M_Fabric_Dark":("fabric",(54,43,38),5.0),
+    "M_Forest_Ground":("concrete",(34,47,34),12.0),"M_Tree_Bark":("wood",(43,29,20),2.0),"M_Leaves":("fabric",(31,48,35),1.0)}
     out={}
     for name,(kind,base,tile) in specs.items():
         f=make_maps(name,kind,base)
