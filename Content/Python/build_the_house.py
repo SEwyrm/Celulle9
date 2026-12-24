@@ -116,8 +116,12 @@ def lamp(loc,color=(255,190,130),intensity=850):
 def build_room(m):
     box((0,0,-18),(2600,2000,36),m["M_Wood_Aged"])
     box((0,0,295),(2600,2000,25),m["M_Wall_Plaster"])
-    wall_x(-1300,-1000,1000,145,35,290,m["M_Wall_Plaster"])
-    wall_x(1300,-1000,1000,145,35,290,m["M_Wall_Plaster"])
+    for x in (-1300,1300):
+        for a,b in [(-1000,-760),(-540,-110),(110,540),(760,1000)]:
+            wall_x(x,a,b,145,35,290,m["M_Wall_Plaster"])
+        for y in (-650,0,650):
+            wall_x(x,y-110,y+110,65,35,40,m["M_Wall_Plaster"])
+            wall_x(x,y-110,y+110,270,35,40,m["M_Wall_Plaster"])
     wall_y(1000,-1300,1300,145,35,290,m["M_Wall_Plaster"])
     wall_y(-1000,-1300,-500,145,35,290,m["M_Wall_Plaster"]); wall_y(-1000,500,1300,145,35,290,m["M_Wall_Plaster"])
     for x in (-190,190):
