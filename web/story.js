@@ -64,6 +64,12 @@ export function goal(f) {
 }
 
 export function hint(f) {
+  if (f.campaignComplete) return 'Le protocole est terminé. Pour le moment.';
+  if (f.facilityEntered && !f.terminalRead) return f.fuseA && f.fuseB && f.fuseC ? 'Le terminal central se trouve au fond de la salle.' : 'Cherche les trois boîtiers muraux et réenclenche chaque relais.';
+  if (f.terminalRead) return 'La porte blindée est juste derrière le terminal.';
+  if (f.tapeHeard) return 'La porte métallique du bâtiment mène au complexe inférieur.';
+  if (f.forestClue) return 'Suis les balises le long du chemin. La porte est au bout.';
+  if (f.houseComplete) return 'La radio portative se trouve près du point de départ, à côté du chemin.';
   if (f.freed) return 'La sortie est de l’autre côté du couloir.';
   if (f.candles) return 'Ne lui réponds pas. Cherche la boîte à musique.';
   if (f.inCellar) return 'Suis l’ordre écrit sur le miroir.';
