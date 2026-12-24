@@ -84,7 +84,9 @@ function inventory() {
   if (f.box && !f.freed) it.push('Clé de la cave', 'Boîte à musique');
   return it;
 }
-function sync(instant) {\n  const chapter = zone === 'house' ? 'ACTE I — LA MAISON' : zone === 'attic' ? 'ACTE II — LE GRENIER' : 'ACTE III — LA CAVE';\n  const chapterNode = $('level'); if (chapterNode) chapterNode.textContent = chapter;
+function sync(instant) {
+  const chapter = zone === 'house' ? 'ACTE I — LA MAISON' : zone === 'attic' ? 'ACTE II — LE GRENIER' : 'ACTE III — LA CAVE';
+  const chapterNode = $('level'); if (chapterNode) chapterNode.textContent = chapter;
   doors.salon.open = !!f.salonOpen; doors.kitchen.open = !!f.kitchenOpen; doors.study.open = !!f.studyOpen;
   doors.bedroom.open = !!f.bedroomOpen; doors.front.open = !!f.ended; doors.cellar.open = false;
   if (instant) for (const d of Object.values(doors)) d.hinge.rotation.y = d.open ? d.swing * 1.7 : 0;
@@ -195,7 +197,10 @@ function teleport(z, x, pz, ry) {
   setTimeout(() => {
     zone = z; player.set(x, 1.62, pz); yaw = ry; pitch = 0; ghost.visible = false; chase = false;
     if (z === 'house' && f.box && !f.freed && !f.inCellar) startChase();
-    sync(); save(); playing = true; $('fade').classList.remove('on');\n    if (z === 'attic') { audio.play('whisper'); msg('ACTE II — Le grenier. Les affaires de votre famille sont encore là. Quelque chose a été déplacé récemment.', 7); }\n    if (z === 'cellar') { audio.play('knock'); msg('ACTE III — La cave. Les murs portent les traces de cette nuit. Les bougies vous attendent.', 7); }\n    if (z === 'house' && f.freed) msg('La maison est derrière vous. Mais la voix est toujours là.', 5);
+    sync(); save(); playing = true; $('fade').classList.remove('on');
+    if (z === 'attic') { audio.play('whisper'); msg('ACTE II — Le grenier. Les affaires de votre famille sont encore là. Quelque chose a été déplacé récemment.', 7); }
+    if (z === 'cellar') { audio.play('knock'); msg('ACTE III — La cave. Les murs portent les traces de cette nuit. Les bougies vous attendent.', 7); }
+    if (z === 'house' && f.freed) msg('La maison est derrière vous. Mais la voix est toujours là.', 5);
   }, 500);
 }
 function startChase() {
@@ -430,7 +435,8 @@ $('invite').onclick = async () => {
 $('pause').onclick = pause;
 $('resume').onclick = unpause;
 $('quit').onclick = () => location.reload();
-$('sound').onclick = () => { audio.enabled = !audio.enabled; $('sound').textContent = audio.enabled ? 'SON' : 'MUET'; };\n$('voice').onclick = () => { audio.init(); audio.voice(); $('voice').textContent = 'VOIX…'; setTimeout(() => { $('voice').textContent = 'VOIX'; }, 1800); };
+$('sound').onclick = () => { audio.enabled = !audio.enabled; $('sound').textContent = audio.enabled ? 'SON' : 'MUET'; };
+$('voice').onclick = () => { audio.init(); audio.voice(); $('voice').textContent = 'VOIX…'; setTimeout(() => { $('voice').textContent = 'VOIX'; }, 1800); };
 $('use').onclick = interact;
 $('lamp').onclick = () => playing && setLight(!lightOn);
 $('book').onclick = () => playing && openJournal();
