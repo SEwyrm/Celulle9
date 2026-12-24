@@ -28,7 +28,7 @@ export function createAudio() {
     for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
     drone(); rain(); pad(); piano(); heart();
     // Les événements de la maison reviennent à intervalles réguliers.
-    loop(voice, () => 15000);
+    // Première réplique pendant le geste utilisateur (important pour Safari iOS).\n    voice();\n    loop(voice, () => 15000);
     loop(() => { if (on) sfx.doorKnock(); }, () => 25000);
   }
 
@@ -110,8 +110,11 @@ export function createAudio() {
 
   function voice() {
     if (!on || document.hidden) return;
-    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { sfx.whisper(); return; }
-
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      // Repli audible si la synthèse vocale n'existe pas sur le navigateur.
+      if (ctx) sfx.whisper();
+      return;
+    }
     const lines = [
       'Viens ici… je te vois.',
       'Approche-toi… doucement.',
@@ -122,40 +125,29 @@ export function createAudio() {
       'Tu peux sortir… viens près de moi.',
       'Je sais où tu te caches.'
     ];
-
-    // Attendre le chargement des voix : sur Safari/iPhone, la liste arrive parfois après le démarrage.
-    const speak = () => {
-      if (!on || document.hidden) return;
-      const voices = speechSynthesis.getVoices();
-      const french = voices.filter(v => /^fr([_-]|$)/i.test(v.lang || ''));
-      const femaleNames = /amelie|audrey|julie|lea|léa|marie|celine|céline|denise|hortense|virginie|female|femme|samantha/i;
-      const preferred = french.find(v => femaleNames.test(v.name));
-      const u = new SpeechSynthesisUtterance(lines[Math.random() * lines.length | 0]);
-      u.lang = 'fr-FR';
-      u.pitch = 2;
-      u.rate = .78;
-      u.volume = .95;
-      // Ne jamais choisir une voix masculine connue si une voix féminine française existe.
-      if (preferred) u.voice = preferred;
-      else if (french.length) {
-        const neutral = french.find(v => !/thomas|henri|paul|male|homme/i.test(v.name));
-        u.voice = neutral || french[0];
-      }
+    const voices = speechSynthesis.getVoices();
+    const french = voices.filter(v => /^fr([_-]|$)/i.test(v.lang || ''));
+    const femaleNames = /amelie|audrey|julie|lea|léa|marie|celine|céline|denise|hortense|virginie|female|femme|samantha/i;
+    const preferred = french.find(v => femaleNames.test(v.name));
+    const neutral = french.find(v => !/thomas|henri|paul|male|homme/i.test(v.name));
+    const u = new SpeechSynthesisUtterance(lines[Math.random() * lines.length | 0]);
+    u.lang = 'fr-FR';
+    u.pitch = 1.8;
+    u.rate = .82;
+    u.volume = 1;
+    if (preferred || neutral || french[0]) u.voice = preferred || neutral || french[0];
+    // Sur iPhone, appeler speak directement depuis le clic de démarrage est important.
+    // Ne pas attendre voiceschanged : la voix système par défaut parlera si la liste est vide.
+    try {
       speechSynthesis.cancel();
+      speechSynthesis.resume();
       speechSynthesis.speak(u);
-    };
-
-    if (speechSynthesis.getVoices().length) speak();
-    else {
-      const previous = speechSynthesis.onvoiceschanged;
-      speechSynthesis.onvoiceschanged = () => {
-        speechSynthesis.onvoiceschanged = previous || null;
-        speak();
-      };
-      // Certains navigateurs ne déclenchent pas voiceschanged : second essai après chargement.
-      setTimeout(speak, 1200);
+    } catch (e) {
+      console.warn('THE HOUSE : synthèse vocale indisponible', e);
+      if (ctx) sfx.whisper();
     }
   }
+
   function doorKnock() {
     if (!ctx || !on) return;
     // Cinq coups sourds, rapprochés, comme frappés contre une porte épaisse.
