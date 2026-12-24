@@ -68,7 +68,7 @@ const player = new THREE.Vector3(0, 1.62, 6.9);
 let yaw = 0, pitch = 0, playing = false, zone = 'house';
 let f = {}, docs = [], candleSeq = [], lit = false, lightOn = true;
 let chase = false, grace = 0, flicker = 0, eventClock = 20, apparition = 0, mirrorTime = 0, noticeTime = 0, stepDist = 0, tickClock = 0, rayClock = 0, focus = null;
-let queue = [], lastVoiceFocus = null, lastVoiceAt = 0, walkVoiceDistance = 0, screamClock = 55;
+let queue = [], lastVoiceFocus = null, lastVoiceAt = 0, walkVoiceDistance = 0, screamClock = 55, voiceClock = 9;
 // Les voix ne sont jamais liées aux interactions : elles sont jouées par les événements aléatoires.
 // Les évènements différés attendent la fin d'une pause ou d'une lecture.
 const later = (ms, fn) => queue.push({ t: ms / 1000, fn });
@@ -86,7 +86,7 @@ function inventory() {
   return it;
 }
 function sync(instant) {
-  const chapter = zone === 'house' ? 'ACTE I — LA MAISON' : zone === 'attic' ? 'ACTE II — LE GRENIER' : 'ACTE III — LA CAVE';
+  const chapter = zone === 'house' ? 'ACTE I — LA MAISON' : zone === 'attic' ? 'ACTE II — LE GRENIER' : zone === 'cellar' ? 'ACTE III — LA CAVE' : zone === 'forest' ? 'ACTE IV — LA FORÊT' : 'ACTE V — LE BÂTIMENT';
   const chapterNode = $('level'); if (chapterNode) chapterNode.textContent = chapter;
   doors.salon.open = !!f.salonOpen; doors.kitchen.open = !!f.kitchenOpen; doors.study.open = !!f.studyOpen;
   doors.bedroom.open = !!f.bedroomOpen; doors.front.open = !!f.ended; doors.cellar.open = false;
@@ -96,7 +96,7 @@ function sync(instant) {
   refs.clockFace.material.map = art.clockFace(...(f.kitchenKey ? [3, 17] : [11, 45])); refs.clockFace.material.needsUpdate = true;
   CANDLES.forEach(c => refs.candles[c].visible = !!f.candles || candleSeq.includes(c));
   lamps.forEach((l, i) => {
-    const d = LIGHTS[zone][i];
+    const d = LIGHTS[zone]?.[i];
     l.intensity = d ? d[3] : 0;
     if (d) { l.position.set(d[0], d[1], d[2]); l.color.set(d[4] ?? 0xd8a868); }
     l.userData.base = l.intensity;
@@ -201,6 +201,8 @@ function teleport(z, x, pz, ry) {
     sync(); save(); playing = true; $('fade').classList.remove('on');
     if (z === 'attic') { audio.play('whisper'); msg('ACTE II — Le grenier. Les affaires de votre famille sont encore là. Quelque chose a été déplacé récemment.', 7); }
     if (z === 'cellar') { audio.play('knock'); msg('ACTE III — La cave. Les murs portent les traces de cette nuit. Les bougies vous attendent.', 7); }
+    if (z === 'forest') { audio.play('whisper'); msg('ACTE IV — La forêt. La route a disparu derrière vous. Suivez les balises jusqu’au bâtiment.', 8); }
+    if (z === 'building') { audio.play('slam'); msg('ACTE V — Le bâtiment. Quelqu’un a installé un poste d’écoute ici… et connaît votre nom.', 8); }
     if (z === 'house' && f.freed) msg('La maison est derrière vous. Mais la voix est toujours là.', 5);
   }, 500);
 }
@@ -229,13 +231,13 @@ function finish() {
   f.ended = true; sync(); audio.play('creak'); audio.tension(0);
   later(1400, () => {
     openModal('<small>FIN — L’AUBE</small><h2>Il est 03:18.</h2><p>Pour la première fois depuis dix-huit ans, les pendules avancent.</p><p>Sur le seuil, la boîte à musique joue toute seule une dernière fois. Derrière une fenêtre, une femme vous fait signe. Cette fois, elle ne vous demande pas de répondre.</p>', 'paper');
-    button('REVENIR AU MENU', () => { store.del(SAVE); location.reload(); }, $('panel'), 'primary');
+    button('CONTINUER — VERS LA FORÊT', () => { closeModal(); f.houseComplete = true; save(); teleport('forest', 60, 6, 0); }, $('panel'), 'primary');
     audio.play('lullaby');
   });
 }
 
 // ───── Interactions ─────
-const LABELS = { salon: 'OUVRIR', kitchen: 'OUVRIR LA CUISINE', study: 'OUVRIR LE BUREAU', bedroom: 'OUVRIR LA CHAMBRE', front: 'OUVRIR LA PORTE D’ENTRÉE', cellar: 'DESCENDRE À LA CAVE', letter: 'LIRE LA LETTRE', photo: 'RETOURNER LA PHOTO', clock: 'EXAMINER L’HORLOGE', piano: 'JOUER', fridge: 'LIRE LE MOT', calendar: 'REGARDER LE CALENDRIER', crochet: 'PRENDRE LE CROCHET', journal: 'LIRE LE CARNET', score: 'LIRE LA PARTITION', mirror: 'REGARDER LE MIROIR', drawing: 'REGARDER LE DESSIN', hatch: 'TRAPPE', ladder: 'MONTER AU GRENIER', atticDown: 'REDESCENDRE', trunk: 'OUVRIR LE COFFRE', stairs: 'REMONTER' };
+const LABELS = { forestRadio: 'ÉCOUTER LA RADIO', forestTrail: 'SUIVRE LES BALISES', buildingDoor: 'ENTRER DANS LE BÂTIMENT', buildingTape: 'ÉCOUTER LA CASSETTE', buildingExit: 'OUVRIR LA SORTIE', salon: 'OUVRIR', kitchen: 'OUVRIR LA CUISINE', study: 'OUVRIR LE BUREAU', bedroom: 'OUVRIR LA CHAMBRE', front: 'OUVRIR LA PORTE D’ENTRÉE', cellar: 'DESCENDRE À LA CAVE', letter: 'LIRE LA LETTRE', photo: 'RETOURNER LA PHOTO', clock: 'EXAMINER L’HORLOGE', piano: 'JOUER', fridge: 'LIRE LE MOT', calendar: 'REGARDER LE CALENDRIER', crochet: 'PRENDRE LE CROCHET', journal: 'LIRE LE CARNET', score: 'LIRE LA PARTITION', mirror: 'REGARDER LE MIROIR', drawing: 'REGARDER LE DESSIN', hatch: 'TRAPPE', ladder: 'MONTER AU GRENIER', atticDown: 'REDESCENDRE', trunk: 'OUVRIR LE COFFRE', stairs: 'REMONTER' };
 function locked(t) { audio.play('locked'); msg(t); }
 function interact() {
   if (!playing || !focus) return;
@@ -267,6 +269,11 @@ function interact() {
       f.box = true; read('verite', () => { msg('Sous la page : une boîte à musique et la clé de la cave.', 5); flicker = 2.5; later(1800, () => { scare(); msg('En bas, quelqu’un monte les marches.'); }); }); break;
     case 'cellar': if (!f.box) locked('La cave est verrouillée. Quelqu’un gratte de l’autre côté.'); else { f.inCellar = true; audio.play('slam'); teleport('cellar', -30, 3.2, 0); later(1400, () => msg('La porte claque derrière vous. Quatre bougies.')); } break;
     case 'stairs': if (f.freed) teleport('house', 0, -6.8, Math.PI); else locked('La porte s’est refermée de l’autre côté.'); break;
+    case 'forestRadio': if (!f.forestClue) { f.forestClue = true; audio.voice('Camille… le bâtiment est au bout du chemin. Ne suis pas la lumière.', 'whisper'); msg('La radio grésille : une voix donne une direction.'); save(); sync(); } else msg('La radio ne répète que votre prénom.'); break;
+    case 'forestTrail': if (f.forestClue) teleport('forest', 72, 0, -Math.PI / 2); else locked('Le chemin est noyé dans le brouillard. Trouvez d’abord la radio.'); break;
+    case 'buildingDoor': if (f.forestClue) teleport('building', 100, 4.8, 0); else locked('Il manque une indication pour trouver l’entrée.'); break;
+    case 'buildingTape': if (!f.tapeHeard) { f.tapeHeard = true; audio.voice('Enregistrement… Sujet Camille. La maison n’était que le début. Le sujet doit être ramené au sous-sol.', 'whisper'); msg('La cassette mentionne un sous-sol et un dossier à votre nom.', 7); save(); sync(); } else msg('La cassette tourne en boucle.'); break;
+    case 'buildingExit': if (f.tapeHeard) { f.campaignComplete = true; save(); openModal('<small>FIN DE L’ACTE V</small><h2>Le dossier CAMILLE</h2><p>Le bâtiment est vide. Sur l’écran, une caméra montre pourtant votre maison… avec quelqu’un qui attend à la fenêtre.</p><p>À suivre.</p>'); button('RETOURNER AU MENU', () => { store.del(SAVE); location.reload(); }, $('panel'), 'primary'); } else locked('La porte est verrouillée. Il faut écouter la cassette.'); break;
   }
 }
 function lightCandle(id) {
@@ -348,6 +355,8 @@ function chaseStep(dt) {
 // Événements rares pendant l'exploration.
 function ambientEvent() {
   const k = Math.random();
+  if (zone === 'forest') { if (k < .5) audio.play('creak'); else if (k < .8) audio.play('whisper'); else audio.play('knock'); return; }
+  if (zone === 'building') { if (k < .4) audio.play('knock'); else if (k < .7) audio.play('creak'); else audio.voice('Je sais que tu es là…', 'whisper'); return; }
   if (k < .34) audio.play('knock');
   else if (k < .56) audio.play('creak');
   else if (k < .70) audio.play('whisper');
@@ -385,7 +394,8 @@ function frame(now) {
     for (const q of [...queue]) if ((q.t -= real) <= 0) { queue.splice(queue.indexOf(q), 1); q.fn(); }
     if (noticeTime > 0 && (noticeTime -= dt) <= 0) $('message').hidden = true;
     for (const d of Object.values(doors)) d.hinge.rotation.y += ((d.open ? d.swing * 1.7 : 0) - d.hinge.rotation.y) * Math.min(1, dt * 3);
-    if ((eventClock -= dt) <= 0) { eventClock = 32 + Math.random() * 38; if (f.letter && !chase && !f.freed && $('modal').hidden) ambientEvent(); }
+    if ((eventClock -= dt) <= 0) { eventClock = 22 + Math.random() * 20; if (f.letter && !chase && !f.campaignComplete && $('modal').hidden) ambientEvent(); }
+    if ((voiceClock -= dt) <= 0) { voiceClock = 20 + Math.random() * 18; if (f.letter && !chase && !f.campaignComplete && $('modal').hidden) { const clips = ['derriere','depeche','je_sais','ohhhh']; audio.voiceClip(clips[Math.random() * clips.length | 0]); } }
     if (chase) chaseStep(dt);
     if (apparition > 0) {
       apparition -= dt; ghost.lookAt(player.x, 0, player.z);
@@ -423,7 +433,7 @@ function start(resume) {
   const s = resume && store.get(SAVE);
   if (s) { f = s.f; docs = s.docs; zone = s.zone; player.set(s.x, 1.62, s.z); yaw = s.yaw; }
   else { f = {}; docs = []; zone = 'house'; player.set(0, 1.62, 6.9); yaw = 0; store.del(SAVE); }
-  pitch = 0; candleSeq = []; queue = []; lastVoiceFocus = null; lastVoiceAt = 0; walkVoiceDistance = 0; screamClock = 55; ghost.visible = false; chase = false; apparition = 0;
+  pitch = 0; candleSeq = []; queue = []; lastVoiceFocus = null; lastVoiceAt = 0; walkVoiceDistance = 0; screamClock = 55; voiceClock = 8; ghost.visible = false; chase = false; apparition = 0;
   if (f.ended) { f.ended = false; }
   setLight(true); sync(true);
   $('menu').hidden = true; $('hud').hidden = false; document.body.classList.add('playing');
