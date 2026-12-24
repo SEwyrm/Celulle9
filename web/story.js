@@ -42,6 +42,12 @@ export const DOCS = {
 };
 
 export function goal(f) {
+  if (f.campaignComplete) return 'Le protocole est terminé… pour le moment.';
+  if (f.facilityEntered && !f.terminalRead) return f.fuseA && f.fuseB && f.fuseC ? 'Consulter le terminal central.' : 'Réenclencher les trois relais électriques.';
+  if (f.terminalRead) return 'Ouvrir la porte blindée.';
+  if (f.tapeHeard) return 'Descendre dans le complexe souterrain.';
+  if (f.forestClue) return 'Suivre les balises jusqu’au bâtiment abandonné.';
+  if (f.houseComplete) return 'Trouver la radio au bord du chemin.';
   if (f.freed) return 'Remonter et sortir par la porte d’entrée.';
   if (f.candles) return 'Ne pas répondre à sa voix.';
   if (f.inCellar) return 'Allumer les bougies dans le bon ordre.';
