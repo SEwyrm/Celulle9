@@ -107,7 +107,7 @@ export function createAudio() {
     for (const [m, v] of [[1, 1], [2, .35], [3.01, .12]]) env(osc('triangle', freq * m, t, 2.2), vol * v, .008, 2.2, t, out);
   }
 
-  function voice(line) {
+  function voice(line, style = 'whisper') {
     if (!on || document.hidden) return;
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       // Repli audible si la synthèse vocale n'existe pas sur le navigateur.
@@ -127,9 +127,11 @@ export function createAudio() {
     const neutral = french.find(v => !/thomas|henri|paul|male|homme/i.test(v.name));
     const u = new SpeechSynthesisUtterance(line || lines[Math.random() * lines.length | 0]);
     u.lang = 'fr-FR';
-    u.pitch = 1.8;
-    u.rate = .82;
-    u.volume = 1;
+    // Voix lente, soufflée et proche du micro : le filtre et le souffle WebAudio
+    // renforcent l'impression de murmure autour de la voix système.
+    u.pitch = style === 'scream' ? 2 : 1.35;
+    u.rate = style === 'scream' ? 1.12 : .72;
+    u.volume = style === 'scream' ? 1 : .48;
     if (preferred || neutral || french[0]) u.voice = preferred || neutral || french[0];
     // Sur iPhone, appeler speak directement depuis le clic de démarrage est important.
     // Ne pas attendre voiceschanged : la voix système par défaut parlera si la liste est vide.
@@ -137,6 +139,8 @@ export function createAudio() {
       speechSynthesis.cancel();
       speechSynthesis.resume();
       speechSynthesis.speak(u);
+      if (style === 'whisper' && ctx) sfx.whisper();
+      if (style === 'scream' && ctx) sfx.scream();
     } catch (e) {
       console.warn('THE HOUSE : synthèse vocale indisponible', e);
       if (ctx) sfx.whisper();
@@ -174,6 +178,18 @@ export function createAudio() {
       for (let i = 1; i < 9; i++) f.frequency.linearRampToValueAtTime(rnd(450, 2200), t + i * .3);
       const p = ctx.createStereoPanner(); p.pan.value = Math.random() < .5 ? -.8 : .8; p.connect(fx); p.connect(verb);
       env(f, .28, .8, 2.6, t, p, false); },
+    scream() {
+      if (!ctx || !on) return;
+      const t = ctx.currentTime, duration = 2.1;
+      const o = osc('sawtooth', 430, t, duration);
+      o.frequency.setValueAtTime(430, t);
+      o.frequency.exponentialRampToValueAtTime(1450, t + .28);
+      o.frequency.exponentialRampToValueAtTime(620, t + 1.25);
+      o.frequency.exponentialRampToValueAtTime(190, t + duration);
+      const band = filter('bandpass', 1250, 1.1); o.connect(band);
+      env(band, .48, .025, duration, t);
+      env(noise(t, duration, 'bandpass', 2400, .8), .24, .04, duration, t);
+    },
     scare(soft) { const t = ctx.currentTime, v = soft ? .08 : .26;
       for (const f of [523, 554, 740, 1108, 1175]) { const o = osc('sawtooth', f, t, 1.3);
         o.frequency.exponentialRampToValueAtTime(f * .55, t + 1.3); env(o, v, .015, 1.3, t); }
@@ -185,6 +201,7 @@ export function createAudio() {
   return {
     init,
     voice,
+    scream() { if (ctx && on) { sfx.scream(); voice('AAAAAAH !', 'scream'); } },
     play(name, arg) { if (ctx && on) sfx[name](arg); },
     note(freq) { if (ctx && on) tone(freq); },
     tension(v) { tension = v; },
