@@ -1,5 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { buildWorld } from './world.js?v=house7';
+import { buildWorld } from './world.js?v=house8';
 import { createAudio } from './audio.js?v=house10';
 import * as art from './art.js?v=house2';
 import { DOCS, goal, hint } from './story.js?v=house6';
@@ -13,20 +13,22 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch { /* rien */ } },
 };
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.25 : 1.5));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance', stencil: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.15 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = !coarse;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x050605);
-scene.fog = new THREE.FogExp2(0x050605, .06);
+scene.background = new THREE.Color(0x070806);
+scene.fog = new THREE.FogExp2(0x070806, .038);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, .08, 45);
 camera.rotation.order = 'YXZ';
 scene.add(camera, new THREE.HemisphereLight(0x6d7a86, 0x1d140e, .55));
 const flashlight = new THREE.SpotLight(0xf0e6cc, 26, 16, Math.PI / 6.2, .55, 1.25);
-flashlight.castShadow = !coarse; flashlight.shadow.mapSize.set(1024, 1024); flashlight.shadow.bias = -.0008;
+flashlight.castShadow = true; flashlight.shadow.mapSize.set(coarse ? 512 : 1536, coarse ? 512 : 1536); flashlight.shadow.bias = -.00035; flashlight.shadow.normalBias = .025;
 flashlight.position.set(.18, -.15, .05); flashlight.target.position.set(0, 0, -3);
 camera.add(flashlight, flashlight.target);
 
