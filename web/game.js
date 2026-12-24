@@ -70,7 +70,8 @@ const player = new THREE.Vector3(0, 1.62, 6.9);
 let yaw = 0, pitch = 0, playing = false, zone = 'house';
 let f = {}, docs = [], candleSeq = [], lit = false, lightOn = true;
 let chase = false, grace = 0, flicker = 0, eventClock = 20, apparition = 0, mirrorTime = 0, noticeTime = 0, stepDist = 0, tickClock = 0, rayClock = 0, focus = null;
-let queue = [], lastVoiceFocus = null, lastVoiceAt = 0, walkVoiceDistance = 0, screamClock = 55, voiceClock = 9;
+let queue = [], lastVoiceFocus = null, lastVoiceAt = 0, walkVoiceDistance = 0, screamClock = 55, voiceClock = 7, voiceIndex = 0;
+const voiceOrder = ['derriere', 'depeche', 'je_sais', 'derriere', 'depeche', 'je_sais'];
 // Les voix ne sont jamais liées aux interactions : elles sont jouées par les événements aléatoires.
 // Les évènements différés attendent la fin d'une pause ou d'une lecture.
 const later = (ms, fn) => queue.push({ t: ms / 1000, fn });
@@ -396,8 +397,8 @@ function frame(now) {
     for (const q of [...queue]) if ((q.t -= real) <= 0) { queue.splice(queue.indexOf(q), 1); q.fn(); }
     if (noticeTime > 0 && (noticeTime -= dt) <= 0) $('message').hidden = true;
     for (const d of Object.values(doors)) d.hinge.rotation.y += ((d.open ? d.swing * 1.7 : 0) - d.hinge.rotation.y) * Math.min(1, dt * 3);
-    if ((eventClock -= dt) <= 0) { eventClock = 22 + Math.random() * 20; if (f.letter && !chase && !f.campaignComplete && $('modal').hidden) ambientEvent(); }
-    if ((voiceClock -= dt) <= 0) { voiceClock = 20 + Math.random() * 18; if (f.letter && !chase && !f.campaignComplete && $('modal').hidden) { const clips = ['derriere','depeche','je_sais','ohhhh']; audio.voiceClip(clips[Math.random() * clips.length | 0]); } }
+    if ((eventClock -= dt) <= 0) { eventClock = 22 + Math.random() * 20; if (!chase && !f.campaignComplete && $('modal').hidden) ambientEvent(); }
+    if ((voiceClock -= dt) <= 0) { voiceClock = 20 + Math.random() * 18; if (!chase && !f.campaignComplete && $('modal').hidden) { const clip = voiceOrder[voiceIndex % voiceOrder.length]; voiceIndex++; audio.voiceClip(clip); } }
     if (chase) chaseStep(dt);
     if (apparition > 0) {
       apparition -= dt; ghost.lookAt(player.x, 0, player.z);
@@ -435,7 +436,7 @@ function start(resume) {
   const s = resume && store.get(SAVE);
   if (s) { f = s.f; docs = s.docs; zone = s.zone; player.set(s.x, 1.62, s.z); yaw = s.yaw; }
   else { f = {}; docs = []; zone = 'house'; player.set(0, 1.62, 6.9); yaw = 0; store.del(SAVE); }
-  pitch = 0; candleSeq = []; queue = []; lastVoiceFocus = null; lastVoiceAt = 0; walkVoiceDistance = 0; screamClock = 55; voiceClock = 8; ghost.visible = false; chase = false; apparition = 0;
+  pitch = 0; candleSeq = []; queue = []; lastVoiceFocus = null; lastVoiceAt = 0; walkVoiceDistance = 0; screamClock = 55; voiceClock = 7; voiceIndex = 0; ghost.visible = false; chase = false; apparition = 0;
   if (f.ended) { f.ended = false; }
   setLight(true); sync(true);
   $('menu').hidden = true; $('hud').hidden = false; document.body.classList.add('playing');
