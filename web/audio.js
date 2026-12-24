@@ -27,6 +27,9 @@ export function createAudio() {
     const n = noiseBuf.getChannelData(0);
     for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
     drone(); rain(); pad(); piano(); heart();
+    // Les événements de la maison reviennent à intervalles réguliers.
+    loop(voice, () => 15000);
+    loop(() => { if (on) sfx.doorKnock(); }, () => 25000);
   }
 
   function env(node, peak, attack, dur, t = ctx.currentTime, out = fx, send = true) {
@@ -105,8 +108,32 @@ export function createAudio() {
     for (const [m, v] of [[1, 1], [2, .35], [3.01, .12]]) env(osc('triangle', freq * m, t, 2.2), vol * v, .008, 2.2, t, out);
   }
 
+  function voice() {
+    if (!on || document.hidden) return;
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { sfx.whisper(); return; }
+    const lines = ['Viens ici… je te vois.','Approche-toi.','Je suis avec toi.','Camille… viens me retrouver.','N’aie pas peur… je suis là.','Je t’attends dans la maison.'];
+    const u = new SpeechSynthesisUtterance(lines[Math.random() * lines.length | 0]);
+    u.lang = 'fr-FR'; u.pitch = 1.7; u.rate = .82; u.volume = .78;
+    const voices = speechSynthesis.getVoices();
+    const french = voices.filter(v => v.lang?.toLowerCase().startsWith('fr'));
+    const feminine = french.find(v => /female|femme|audrey|amelie|julie|lea|marie/i.test(v.name));
+    if (feminine || french[0]) u.voice = feminine || french[0];
+    speechSynthesis.speak(u);
+  }
+  function doorKnock() {
+    if (!ctx || !on) return;
+    // Cinq coups sourds, rapprochés, comme frappés contre une porte épaisse.
+    for (let i = 0; i < 5; i++) {
+      const t = ctx.currentTime + i * .19, o = osc('sine', 92 - i * 5, t, .22);
+      o.frequency.exponentialRampToValueAtTime(38, t + .18);
+      env(o, .95, .003, .22, t);
+      env(noise(t, .11, 'lowpass', 480, 1.2), .48, .002, .11, t);
+    }
+  }
+
   const sfx = {
     step() { const t = ctx.currentTime; env(noise(t, .12, 'lowpass', rnd(220, 380), 1), .16, .008, .12, t, fx, false); },
+    doorKnock,
     knock() { for (let i = 0; i < 3; i++) { const t = ctx.currentTime + i * .34, o = osc('sine', 120, t, .25);
       o.frequency.exponentialRampToValueAtTime(52, t + .2); env(o, .6, .005, .28, t); env(noise(t, .08, 'lowpass', 600, 1), .25, .004, .08, t); } },
     creak() { const t = ctx.currentTime, o = osc('sawtooth', rnd(70, 110), t, 1.4), f = filter('bandpass', 900, 9);
@@ -139,6 +166,6 @@ export function createAudio() {
     tension(v) { tension = v; },
     set enabled(v) { on = v; if (ctx) master.gain.setTargetAtTime(v ? .8 : 0, ctx.currentTime, .1); },
     get enabled() { return on; },
-    pause(p) { if (ctx) p ? ctx.suspend() : ctx.resume(); },
+    pause(p) { if (ctx) p ? ctx.suspend() : ctx.resume(); if ('speechSynthesis' in window) p ? speechSynthesis.pause() : speechSynthesis.resume(); },
   };
 }
