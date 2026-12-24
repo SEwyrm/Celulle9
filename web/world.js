@@ -39,25 +39,54 @@ export function buildWorld(scene) {
     const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std({ map, ...opt })); o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o;
   }
 
-  // Traces de sang anciennes : coulures irrégulières directement sur les murs.
-  function bloodStain(x, y, z, ry, w = .72, h = .9, seed = 1) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 320;
+  // Décalcomanies de sang très contrastées : fond transparent, coulures épaisses et gouttes.
+  function bloodStain(x, y, z, ry, w = .9, h = 1.15, seed = 1) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 384;
     const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
     let n = seed * 17;
     const rand = () => { n = (n * 9301 + 49297) % 233280; return n / 233280; };
-    g.fillStyle = 'rgba(65,5,8,.78)';
-    g.beginPath(); g.ellipse(128, 112, 52 + rand() * 22, 38 + rand() * 20, rand() * .5, 0, Math.PI * 2); g.fill();
-    for (let i = 0; i < 9; i++) {
-      const sx = 78 + rand() * 100, sy = 115 + rand() * 28, len = 45 + rand() * 145;
-      g.strokeStyle = `rgba(${75 + Math.floor(rand()*30)},${4 + Math.floor(rand()*8)},${8 + Math.floor(rand()*8)},${.55 + rand()*.35})`;
-      g.lineWidth = 3 + rand() * 9; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(sx, sy); g.bezierCurveTo(sx - 5, sy + len*.3, sx + 7, sy + len*.7, sx + (rand()-.5)*12, sy + len); g.stroke();
-      g.beginPath(); g.arc(sx, sy + len, g.lineWidth*.48, 0, Math.PI*2); g.fill();
+    g.fillStyle = 'rgba(92,0,5,.96)';
+    g.beginPath(); g.ellipse(128, 72, 48 + rand() * 32, 35 + rand() * 18, rand() * .5, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 13; i++) {
+      const sx = 55 + rand() * 145, sy = 85 + rand() * 24, len = 70 + rand() * 230;
+      g.strokeStyle = `rgba(${105 + Math.floor(rand()*35)},${2 + Math.floor(rand()*5)},${7 + Math.floor(rand()*5)},.96)`;
+      g.lineWidth = 5 + rand() * 13; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(sx, sy); g.bezierCurveTo(sx - 8, sy + len*.3, sx + 10, sy + len*.7, sx + (rand()-.5)*18, sy + len); g.stroke();
+      g.beginPath(); g.arc(sx, sy + len, g.lineWidth*.55, 0, Math.PI*2); g.fill();
     }
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .025, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, toneMapped: false });
     const stain = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    stain.position.set(x, y, z); stain.rotation.y = ry; scene.add(stain);
+    stain.position.set(x, y, z); stain.rotation.y = ry; stain.renderOrder = 4; scene.add(stain);
+  }
+  function bloodPool(x, z, sx = 1.1, sz = .65, seed = 1) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'); g.fillStyle = 'rgba(75,0,5,.92)';
+    g.beginPath(); g.ellipse(64, 64, 45, 28, seed * .31, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 28 + (i % 3) * 8; g.beginPath(); g.arc(64 + Math.cos(a)*r, 64 + Math.sin(a)*r, 3 + i%4, 0, Math.PI*2); g.fill(); }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), m); p.rotation.x = -Math.PI/2; p.position.set(x, .018, z); p.renderOrder = 3; scene.add(p);
+  }
+  function remainsOnChair(x, z, ry = 0) {
+    const g = group(x, 0, z, ry);
+    box(0, .48, 0, .52, .08, .5, M.wood, g); box(0, .88, -.22, .52, .82, .07, M.wood, g);
+    for (const s of [-1, 1]) {
+      cyl(s*.13, .92, .02, .105, .32, M.cloth, g, .14);
+      cyl(s*.2, .38, .08, .07, .58, M.sheet, g, .045);
+      cyl(s*.36, .12, .12, .055, .28, M.cloth, g, .04);
+    }
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10), M.sheet); skull.position.set(.03, 1.48, -.04); g.add(skull);
+    const shadow = new THREE.Mesh(new THREE.SphereGeometry(.17, 10, 8), M.dark); shadow.scale.set(1, .6, .65); shadow.position.set(.03, 1.49, .08); g.add(shadow);
+    for (let i = 0; i < 3; i++) box(-.22 + i*.2, .16, .42 + i*.08, .12, .08, .12, M.cloth, g);
+  }
+  function hangingFigure(x, z, ry = 0) {
+    const g = group(x, 0, z, ry);
+    cyl(0, 2.48, 0, .018, .95, M.dark, g);
+    const rope = new THREE.Mesh(new THREE.TorusGeometry(.14, .025, 6, 14), M.dark); rope.position.set(0, 2.02, 0); g.add(rope);
+    const body = new THREE.Mesh(new THREE.ConeGeometry(.34, 1.25, 8), M.cloth); body.position.set(0, 1.15, 0); body.rotation.z = Math.PI; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.19, 12, 10), M.sheet); head.position.set(0, 1.88, 0); g.add(head);
+    for (const s of [-1, 1]) { const arm = cyl(s*.35, 1.35, 0, .055, .8, M.cloth, g, .045); arm.rotation.z = s*.5; const leg = cyl(s*.12, .42, 0, .065, .7, M.dark, g, .05); leg.rotation.z = s*.08; }
   }
 
   // ───── Murs : une paroi par face pour que chaque pièce ait son papier peint ─────
@@ -94,14 +123,20 @@ export function buildWorld(scene) {
   }
 
   // Quelques marques dans les pièces et le couloir, à hauteur des yeux.
-  bloodStain(-7.91, 1.35, 2.8, Math.PI / 2, .8, 1.05, 2);
-  bloodStain(-7.91, 1.55, -5.2, Math.PI / 2, .55, .8, 4);
-  bloodStain(7.91, 1.45, 5.1, -Math.PI / 2, .75, 1.1, 6);
-  bloodStain(7.91, 1.35, -5.6, -Math.PI / 2, .9, 1.15, 8);
-  bloodStain(-.9, 1.35, 7.91, 0, .7, .85, 10);
-  bloodStain(2.9, 1.4, 7.91, 0, .55, .8, 12);
-  bloodStain(-4.2, 1.45, -7.91, Math.PI, .8, 1.0, 14);
-  bloodStain(5.8, 1.45, -7.91, Math.PI, .65, .9, 16);
+  bloodStain(-7.89, 1.35, 2.8, Math.PI / 2, .95, 1.3, 2);
+  bloodStain(-7.89, 1.5, -5.2, Math.PI / 2, .8, 1.15, 4);
+  bloodStain(7.89, 1.45, 5.1, -Math.PI / 2, .95, 1.3, 6);
+  bloodStain(7.89, 1.35, -5.6, -Math.PI / 2, 1.05, 1.35, 8);
+  bloodStain(-.9, 1.35, 7.89, 0, .9, 1.1, 10);
+  bloodStain(2.9, 1.4, 7.89, 0, .8, 1.0, 12);
+  bloodStain(-4.2, 1.45, -7.89, Math.PI, 1.0, 1.25, 14);
+  bloodStain(5.8, 1.45, -7.89, Math.PI, .9, 1.15, 16);
+  bloodPool(-6.2, -1.7, 1.5, .95, 3); bloodPool(5.8, -3.4, 1.2, .8, 7);
+  // Les deux pièces qui racontent ce qui s'est passé : une chaise abandonnée, une silhouette suspendue.
+  remainsOnChair(-6.2, -1.5, Math.PI / 2);
+  hangingFigure(6.1, -2.7, Math.PI / 2);
+  bloodStain(7.89, 1.55, -2.8, -Math.PI / 2, .95, 1.35, 21);
+  bloodPool(6.1, -2.7, 1.8, 1.15, 9);
 
   // Portes (pivotent sur leurs gonds)
   function door(id, x, z, ry, swing) {
@@ -236,6 +271,12 @@ export function buildWorld(scene) {
   refs.trunk = group(34.2, 0, 0, -Math.PI / 2, 'trunk'); box(0, .3, 0, 1.3, .6, .7, M.dark, refs.trunk); for (const s of [-.45, .45]) box(s, .31, 0, .08, .64, .74, M.brass, refs.trunk);
   refs.lid = new THREE.Group(); refs.lid.position.set(0, .62, -.35); refs.trunk.add(refs.lid); box(0, .08, .35, 1.34, .16, .74, M.wood, refs.lid); collide(34.2, 0, .75, 1.35);
   refs.atticDown = group(25.8, 0, 0, 0, 'atticDown'); box(0, .03, 0, 1, .06, 1, M.black, refs.atticDown); for (const s of [-.28, .28]) box(s, .45, -.35, .07, .9, .07, M.wood, refs.atticDown); box(0, .65, -.35, .6, .05, .07, M.wood, refs.atticDown);
+  // ACTE II — Grenier : une scène figée, des cartons ouverts et des traces qui montent vers la trappe.
+  remainsOnChair(30.8, -1.4, Math.PI);
+  bloodPool(30.8, -1.4, 1.7, 1.1, 11);
+  bloodStain(34.89, 1.4, -1.8, -Math.PI / 2, 1.15, 1.4, 24);
+  for (let i = 0; i < 5; i++) { const stain = new THREE.Mesh(new THREE.BoxGeometry(.035, .035, .55 + i*.12), flat(0x641016, .9)); stain.position.set(29.2 + i*.22, .035, -3.1 + i*.08); scene.add(stain); }
+
 
   // ───── Cave ─────
   box(-30, -.1, 0, 10, .2, 10, M.stone); box(-30, 3.1, 0, 10, .2, 10, M.stone);
@@ -249,6 +290,12 @@ export function buildWorld(scene) {
     refs.candles[id] = flame; collide(x, z, .45, .45);
   }
   solid(-30, .5, -4.4, 2.2, 1, .7, M.stone);
+  // ACTE III — Cave : l'ancien cercle n'est pas décoratif, il a été tracé dans le sang.
+  bloodStain(-34.89, 1.35, -1.2, Math.PI / 2, 1.2, 1.5, 31);
+  bloodStain(-25.11, 1.55, 2.2, -Math.PI / 2, 1.0, 1.3, 33);
+  bloodPool(-30, -1, 3.1, 2.5, 17);
+  hangingFigure(-33.4, 2.7, Math.PI / 2);
+
   for (let i = 0; i < 9; i++) { const g = group(-34.88, 1.2 + (i * 5 % 4) * .4, -4 + i, Math.PI / 2); panel(0, 0, 0, .5, .65, art.portrait(i, true), 0, g); }
 
   // Zones de visée invisibles : les petits objets restent faciles à toucher au doigt.
