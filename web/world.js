@@ -39,6 +39,27 @@ export function buildWorld(scene) {
     const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std({ map, ...opt })); o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o;
   }
 
+  // Traces de sang anciennes : coulures irrégulières directement sur les murs.
+  function bloodStain(x, y, z, ry, w = .72, h = .9, seed = 1) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 320;
+    const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+    let n = seed * 17;
+    const rand = () => { n = (n * 9301 + 49297) % 233280; return n / 233280; };
+    g.fillStyle = 'rgba(65,5,8,.78)';
+    g.beginPath(); g.ellipse(128, 112, 52 + rand() * 22, 38 + rand() * 20, rand() * .5, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 9; i++) {
+      const sx = 78 + rand() * 100, sy = 115 + rand() * 28, len = 45 + rand() * 145;
+      g.strokeStyle = `rgba(${75 + Math.floor(rand()*30)},${4 + Math.floor(rand()*8)},${8 + Math.floor(rand()*8)},${.55 + rand()*.35})`;
+      g.lineWidth = 3 + rand() * 9; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(sx, sy); g.bezierCurveTo(sx - 5, sy + len*.3, sx + 7, sy + len*.7, sx + (rand()-.5)*12, sy + len); g.stroke();
+      g.beginPath(); g.arc(sx, sy + len, g.lineWidth*.48, 0, Math.PI*2); g.fill();
+    }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    const stain = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    stain.position.set(x, y, z); stain.rotation.y = ry; scene.add(stain);
+  }
+
   // ───── Murs : une paroi par face pour que chaque pièce ait son papier peint ─────
   function wallX(x, z1, z2, west, east) { // mur orienté nord-sud
     const len = z2 - z1, zc = (z1 + z2) / 2;
@@ -71,6 +92,16 @@ export function buildWorld(scene) {
     wallX(x, z1, dz - .65, w, e); wallX(x, dz + .65, z2, w, e);
     box(x, 2.7, dz, .2, .6, 1.3, M.hall);
   }
+
+  // Quelques marques dans les pièces et le couloir, à hauteur des yeux.
+  bloodStain(-7.91, 1.35, 2.8, Math.PI / 2, .8, 1.05, 2);
+  bloodStain(-7.91, 1.55, -5.2, Math.PI / 2, .55, .8, 4);
+  bloodStain(7.91, 1.45, 5.1, -Math.PI / 2, .75, 1.1, 6);
+  bloodStain(7.91, 1.35, -5.6, -Math.PI / 2, .9, 1.15, 8);
+  bloodStain(-.9, 1.35, 7.91, 0, .7, .85, 10);
+  bloodStain(2.9, 1.4, 7.91, 0, .55, .8, 12);
+  bloodStain(-4.2, 1.45, -7.91, Math.PI, .8, 1.0, 14);
+  bloodStain(5.8, 1.45, -7.91, Math.PI, .65, .9, 16);
 
   // Portes (pivotent sur leurs gonds)
   function door(id, x, z, ry, swing) {
