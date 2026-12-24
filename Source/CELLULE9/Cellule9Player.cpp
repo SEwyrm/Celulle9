@@ -141,12 +141,18 @@ ACellule9GameMode::ACellule9GameMode()
 }
 void ACellule9GameMode::StartPlay()
 {
-    if (!UGameplayStatics::GetActorOfClass(this,ACellule9World::StaticClass()))
+    const FString LevelName=UGameplayStatics::GetCurrentLevelName(this,true);
+    // Keep the original CELLULE9 train prototype isolated from the new THE HOUSE level.
+    if (LevelName.Contains(TEXT("Entry")) &&
+        !UGameplayStatics::GetActorOfClass(this,ACellule9World::StaticClass()))
         GetWorld()->SpawnActor<ACellule9World>(FVector::ZeroVector,FRotator::ZeroRotator);
     Super::StartPlay();
 }
 void ACellule9GameMode::RestartPlayer(AController* NewPlayer)
 {
-    if (NewPlayer)
+    if (!NewPlayer) return;
+    if (AActor* StartSpot=FindPlayerStart(NewPlayer))
+        RestartPlayerAtPlayerStart(NewPlayer,StartSpot);
+    else
         RestartPlayerAtTransform(NewPlayer,FTransform(FRotator::ZeroRotator,FVector(120,0,100)));
 }
