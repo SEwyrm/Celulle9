@@ -313,11 +313,8 @@ function raycast() {
   if (d?.open) focus = null;
   if (f.candles && focus?.startsWith('candle:') && f.freed) focus = null;
   const label = focus ? (focus.startsWith('candle:') ? 'ALLUMER LA BOUGIE ' + focus.slice(7).toUpperCase() : LABELS[focus]) : '';
-  if (focus !== lastVoiceFocus) {
-    lastVoiceFocus = focus;
-    const murmurs = { salon: 'Il y a quelqu’un dans le salon…', kitchen: 'La cuisine… je déteste cette pièce.', study: 'N’entre pas dans le bureau.', bedroom: 'Cette chambre est restée comme avant.', front: 'La porte est verrouillée… tu ne peux pas partir.', mirror: 'Je suis dans le miroir…', trunk: 'Tu m’as retrouvée…' };
-    if (focus && murmurs[focus]) ghostVoice(murmurs[focus]);
-  }
+  // Aucun murmure lié au regard ou aux objets : les voix arrivent uniquement au hasard pendant l'exploration.
+  lastVoiceFocus = focus;
   $('prompt').textContent = label ? (coarse ? '' : '[ E ]  ') + label : '';
   $('prompt').hidden = !label;
   $('use').classList.toggle('ready', !!label);
@@ -345,14 +342,7 @@ function walk(dt) {
   if (!blocked(player.x, player.z + dz)) player.z += dz;
   stepDist += Math.hypot(player.x - ox, player.z - oz);
   if (stepDist > .75) { stepDist = 0; audio.play('step'); }
-  if (len > .1) {
-    walkVoiceDistance += Math.hypot(player.x - ox, player.z - oz);
-    if (walkVoiceDistance > 10 && !chase) {
-      walkVoiceDistance = 0;
-      const whispers = zone === 'attic' ? 'Je suis au-dessus de toi…' : zone === 'cellar' ? 'Tu as réveillé ce qui dormait ici…' : 'Camille… ne me laisse pas seule dans cette maison…';
-      ghostVoice(whispers);
-    }
-  }
+  // Les déplacements ne déclenchent jamais directement de voix.
 }
 
 const roomOf = p => Math.abs(p.x) < 1.7 ? 'hall' : (p.x < 0 ? 'w' : 'e') + (p.z > 0 ? 's' : 'n');
@@ -374,12 +364,15 @@ function chaseStep(dt) {
 // Événements rares pendant l'exploration.
 function ambientEvent() {
   const k = Math.random();
-  if (k < .25) audio.play('knock');
-  else if (k < .45) audio.play('creak');
-  else if (k < .65) audio.play('whisper');
-  else if (k < .8) { flicker = 1.2; audio.play('tick'); }
-  else if (k < .9) audio.voiceClip('depeche_le_k');
-  else if (f.kitchenKey && zone === 'house' && !apparition) {
+  if (k < .34) audio.play('knock');
+  else if (k < .56) audio.play('creak');
+  else if (k < .70) audio.play('whisper');
+  else if (k < .82) { flicker = 1.2; audio.play('tick'); }
+  else if (k < .94) {
+    const clips = ['derriere', 'depeche', 'je_sais', 'ohhhh', 'depeche_le_k'];
+    const clip = clips[Math.random() * clips.length | 0];
+    if (!audio.voiceClip(clip)) audio.voiceClip('depeche');
+  } else if (f.kitchenKey && zone === 'house' && !apparition) {
     apparition = 5; ghost.position.set(0, 0, player.z > 0 ? -7 : 7.2); ghost.visible = true;
   }
 }
@@ -408,7 +401,7 @@ function frame(now) {
     for (const q of [...queue]) if ((q.t -= real) <= 0) { queue.splice(queue.indexOf(q), 1); q.fn(); }
     if (noticeTime > 0 && (noticeTime -= dt) <= 0) $('message').hidden = true;
     for (const d of Object.values(doors)) d.hinge.rotation.y += ((d.open ? d.swing * 1.7 : 0) - d.hinge.rotation.y) * Math.min(1, dt * 3);
-    if ((eventClock -= dt) <= 0) { eventClock = 22 + Math.random() * 30; if (f.letter && !chase && !f.freed) ambientEvent(); }
+    if ((eventClock -= dt) <= 0) { eventClock = 32 + Math.random() * 38; if (f.letter && !chase && !f.freed && $('modal').hidden) ambientEvent(); }
     if (chase) chaseStep(dt);
     if (apparition > 0) {
       apparition -= dt; ghost.lookAt(player.x, 0, player.z);
