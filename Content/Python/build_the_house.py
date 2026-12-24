@@ -262,7 +262,7 @@ def build():
     pp.set_editor_property("unbound",True)
     pp.settings.set_editor_property("bloom_intensity",.25); pp.settings.set_editor_property("vignette_intensity",.38)
     pp.settings.set_editor_property("film_grain_intensity",.12)
-    ASSETS.save_current_level()
+    unreal.EditorLevelLibrary.save_current_level()
     unreal.log("THE HOUSE: L_House_Prototype created with modular house geometry and packed PBR materials.")
 
 try: build()
