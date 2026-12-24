@@ -68,7 +68,13 @@ const player = new THREE.Vector3(0, 1.62, 6.9);
 let yaw = 0, pitch = 0, playing = false, zone = 'house';
 let f = {}, docs = [], candleSeq = [], lit = false, lightOn = true;
 let chase = false, grace = 0, flicker = 0, eventClock = 20, apparition = 0, mirrorTime = 0, noticeTime = 0, stepDist = 0, tickClock = 0, rayClock = 0, focus = null;
-let queue = [];
+let queue = [], lastVoiceFocus = null, lastVoiceAt = 0, walkVoiceDistance = 0;
+function ghostVoice(line, force = false) {
+  const now = performance.now();
+  if (!force && now - lastVoiceAt < 6500) return;
+  lastVoiceAt = now;
+  audio.voice(line);
+}
 // Les évènements différés attendent la fin d'une pause ou d'une lecture.
 const later = (ms, fn) => queue.push({ t: ms / 1000, fn });
 let screamers = store.get('house-screamers') !== false;
@@ -239,6 +245,16 @@ function locked(t) { audio.play('locked'); msg(t); }
 function interact() {
   if (!playing || !focus) return;
   const a = focus;
+  const reactions = {
+    letter: 'Non… ne lis pas cette lettre…', photo: 'Tu te souviens de cette photo, Camille ?',
+    clock: 'Trois heures dix-sept… toujours la même heure.', piano: 'Cette mélodie… je te la chantais quand tu étais petit.',
+    fridge: 'Regarde derrière toi…', calendar: 'Le quatorze octobre… le jour où tout a commencé.',
+    crochet: 'Laisse ça… tu vas en avoir besoin pour ouvrir ce qui doit rester fermé.',
+    journal: 'Ce carnet aurait dû rester caché.', score: 'Joue la mélodie… tu connais la suite.',
+    mirror: 'Ne regarde pas trop longtemps dans le miroir.', drawing: 'Ce dessin… ce n’est pas un dessin.',
+    trunk: 'Tu as enfin retrouvé la boîte…', hatch: 'Ne monte pas…', cellar: 'Tu n’aurais jamais dû descendre ici.'
+  };
+  if (reactions[a]) ghostVoice(reactions[a], true);
   if (a.startsWith('candle:')) return lightCandle(a.slice(7));
   const openDoor = flag => { f[flag] = true; audio.play('creak'); sync(); save(); };
   switch (a) {
@@ -296,6 +312,11 @@ function raycast() {
   if (d?.open) focus = null;
   if (f.candles && focus?.startsWith('candle:') && f.freed) focus = null;
   const label = focus ? (focus.startsWith('candle:') ? 'ALLUMER LA BOUGIE ' + focus.slice(7).toUpperCase() : LABELS[focus]) : '';
+  if (focus !== lastVoiceFocus) {
+    lastVoiceFocus = focus;
+    const murmurs = { salon: 'Il y a quelqu’un dans le salon…', kitchen: 'La cuisine… je déteste cette pièce.', study: 'N’entre pas dans le bureau.', bedroom: 'Cette chambre est restée comme avant.', front: 'La porte est verrouillée… tu ne peux pas partir.', mirror: 'Je suis dans le miroir…', trunk: 'Tu m’as retrouvée…' };
+    if (focus && murmurs[focus]) ghostVoice(murmurs[focus]);
+  }
   $('prompt').textContent = label ? (coarse ? '' : '[ E ]  ') + label : '';
   $('prompt').hidden = !label;
   $('use').classList.toggle('ready', !!label);
@@ -323,6 +344,14 @@ function walk(dt) {
   if (!blocked(player.x, player.z + dz)) player.z += dz;
   stepDist += Math.hypot(player.x - ox, player.z - oz);
   if (stepDist > .75) { stepDist = 0; audio.play('step'); }
+  if (len > .1) {
+    walkVoiceDistance += Math.hypot(player.x - ox, player.z - oz);
+    if (walkVoiceDistance > 10 && !chase) {
+      walkVoiceDistance = 0;
+      const whispers = zone === 'attic' ? 'Je suis au-dessus de toi…' : zone === 'cellar' ? 'Tu as réveillé ce qui dormait ici…' : 'Camille… ne me laisse pas seule dans cette maison…';
+      ghostVoice(whispers);
+    }
+  }
 }
 
 const roomOf = p => Math.abs(p.x) < 1.7 ? 'hall' : (p.x < 0 ? 'w' : 'e') + (p.z > 0 ? 's' : 'n');
@@ -407,7 +436,7 @@ function start(resume) {
   const s = resume && store.get(SAVE);
   if (s) { f = s.f; docs = s.docs; zone = s.zone; player.set(s.x, 1.62, s.z); yaw = s.yaw; }
   else { f = {}; docs = []; zone = 'house'; player.set(0, 1.62, 6.9); yaw = 0; store.del(SAVE); }
-  pitch = 0; candleSeq = []; queue = []; ghost.visible = false; chase = false; apparition = 0;
+  pitch = 0; candleSeq = []; queue = []; lastVoiceFocus = null; lastVoiceAt = 0; walkVoiceDistance = 0; ghost.visible = false; chase = false; apparition = 0;
   if (f.ended) { f.ended = false; }
   setLight(true); sync(true);
   $('menu').hidden = true; $('hud').hidden = false; document.body.classList.add('playing');
