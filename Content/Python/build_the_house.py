@@ -108,6 +108,7 @@ def actor(mesh,loc,scale,mat=None,rot=None,collision=True):
 def box(loc,size,mat,rot=None): return actor(CUBE,loc,(size[0]/100,size[1]/100,size[2]/100),mat,rot)
 def cylinder(loc,radius,height,mat): return actor(CYL,loc,(radius/50,radius/50,height/100),mat)
 def sphere(loc,radius,mat): return actor(SPHERE,loc,(radius/50,radius/50,radius/50),mat)
+def ellipsoid(loc,size,mat): return actor(SPHERE,loc,(size[0]/100,size[1]/100,size[2]/100),mat)
 def cone(loc,radius,height,mat): return actor(CONE,loc,(radius/50,radius/50,height/100),mat)
 def wall_x(x,y1,y2,z,thick,height,mat): box((x,(y1+y2)/2,z),(thick,y2-y1,height),mat)
 def wall_y(y,x1,x2,z,thick,height,mat): box(((x1+x2)/2,y,z),(x2-x1,thick,height),mat)
@@ -249,11 +250,72 @@ def build_basement(m):
         box((0,1040+i*58,-20-i*34),(190,62,20),m["M_Concrete_Damp"])
     box((0,1600,-330),(260,260,20),m["M_Metal_Oxidized"])
 
+
+def dress_set(m):
+    # Soft forms and furniture details to break the primitive blockout silhouette.
+    for x in (-1000,-850,-700):
+        ellipsoid((x,-650,112),(142,92,28),m["M_Fabric_Dark"])
+        ellipsoid((x,-575,174),(138,34,88),m["M_Fabric_Dark"])
+    for x in (-1130,-570):
+        ellipsoid((x,-350,111),(150,150,34),m["M_Fabric_Dark"])
+    # Rug border, worn cushions and a small stack of books.
+    box((-850,-330,8),(360,210,4),m["M_Fabric_Dark"])
+    for i in range(4):
+        box((-1120+i*25,-300,16+i*7),(95,65,10),m["M_Wood_Aged"],R(0,0,(i-2)*3))
+    # Kitchen sink basin, faucet and cabinet pulls.
+    box((-850,450,135),(250,82,8),m["M_Metal_Oxidized"])
+    for x in (-950,-850,-750):
+        cylinder((x,573,72),4,35,m["M_Metal_Oxidized"])
+    cylinder((-850,450,168),5,55,m["M_Metal_Oxidized"])
+    cylinder((-820,450,190),5,65,m["M_Metal_Oxidized"])
+    # Dining chair upholstery and table centrepiece.
+    for x in (620,800,980):
+        for y in (490,810):
+            ellipsoid((x,y,68),(88,76,24),m["M_Fabric_Dark"])
+    cylinder((800,650,94),14,38,m["M_Metal_Oxidized"])
+    ellipsoid((800,650,123),(58,48,30),m["M_Leaves"])
+    # Bedroom pillows, folded blanket and bedside lamp.
+    for x in (690,910):
+        ellipsoid((x,-420,126),(150,95,24),m["M_Fabric_Dark"])
+    ellipsoid((800,-850,125),(430,85,24),m["M_Fabric_Dark"])
+    cylinder((500,-820,155),8,70,m["M_Metal_Oxidized"])
+    ellipsoid((500,-820,192),(36,36,22),m["M_Fabric_Dark"])
+    # Study books, paper piles, desk lamp and a recognisable keyboard.
+    for i in range(12):
+        box((-1040+(i%4)*52,40+(i//4)*38,156+(i%3)*7),(42,28,8),m["M_Wood_Aged"],R(0,0,(i%3)-1))
+    cylinder((-650,-30,135),7,38,m["M_Metal_Oxidized"])
+    ellipsoid((-650,-30,158),(48,42,20),m["M_Fabric_Dark"])
+    for i in range(18):
+        box((-675+i*17,0,119),(14,52,4),m["M_Wall_Plaster"])
+    # Grandfather clock and framed family portraits in the hall.
+    box((0,-880,160),(90,38,235),m["M_Wood_Aged"])
+    cylinder((0,-855,205),32,8,m["M_Metal_Oxidized"])
+    box((0,-850,205),(3,3,44),m["M_Wall_Plaster"])
+    box((0,-850,205),(30,3,3),m["M_Wall_Plaster"])
+    for x,y in [(-1200,-150),(-1200,250),(1200,-150),(1200,250)]:
+        box((x,y,215),(10,125,155),m["M_Wood_Aged"])
+        box((x+(-7 if x<0 else 7),y,215),(3,105,135),m["M_Fabric_Dark"])
+    # Bookshelf, binders and scattered personal objects in the study.
+    for z in (35,80,125,170,215):
+        box((1050,0,z),(330,18,8),m["M_Wood_Aged"])
+    for x in (900,1200):
+        box((x,0,125),(14,35,245),m["M_Wood_Aged"])
+    for i in range(20):
+        x=910+(i%10)*27; z=53+(i//10)*82
+        box((x,-10,z),(19,24,55+(i%3)*7),m["M_Fabric_Dark"],R(0,0,(i%3)-1))
+    # Damp cellar: cable bundles, valve wheels and a warning panel.
+    for z in (-300,-345):
+        cylinder((-500,2350,z),5,850,m["M_Metal_Oxidized"])
+    for y in (1980,2700):
+        cylinder((650,y,-340),16,210,m["M_Metal_Oxidized"])
+        cylinder((650,y,-230),36,8,m["M_Metal_Oxidized"])
+    box((0,1720,-365),(180,20,110),m["M_Metal_Oxidized"])
+
 def build():
     for p in (ROOT,TEX,MATS,MAPS): mkdir(p)
     if not CUBE or not CYL or not SPHERE or not CONE: raise RuntimeError("Basic engine meshes missing.")
     if not unreal.EditorLevelLibrary.new_level(MAPS+"/L_House_Prototype"): raise RuntimeError("Could not create level.")
-    m=materials(); build_exterior(m); build_room(m); build_basement(m)
+    m=materials(); build_exterior(m); build_room(m); build_basement(m); dress_set(m)
     unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.PlayerStart,V(0,-820,105),R(0,0,0))
     sky=unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.SkyLight,V(0,0,0),R(0,0,0)); sky.light_component.set_intensity(.35)
     sun=unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.DirectionalLight,V(0,0,500),R(-18,-35,0)); sun.light_component.set_intensity(.35)
