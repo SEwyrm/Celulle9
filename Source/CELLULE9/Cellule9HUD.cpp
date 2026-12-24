@@ -17,6 +17,15 @@ void ACellule9HUD::DrawHUD()
     const FLinearColor Signal(.9f,.46f,.13f,1.f);
     // Keep the centre clear while providing a precise interaction reticle.
     DrawRect(Paper,W*.5f-2*S,H*.5f-2*S,4*S,4*S);
+    if (!Director.IsValid())
+    {
+        DrawRect(Ink,18*S,18*S,350*S,71*S);
+        DrawRect(Signal,18*S,18*S,3*S,71*S);
+        DrawText(TEXT("THE HOUSE   /   03:17"),Paper,30*S,25*S,GEngine->GetSmallFont(),1.15f*S);
+        DrawText(TEXT("NE REPONDS PAS"),Signal,30*S,53*S,GEngine->GetSmallFont(),1.05f*S);
+        DrawRect(Ink,18*S,H-66*S,FMath::Min(W-36*S,560*S),52*S);
+        DrawText(TEXT("ZQSD / WASD  -  SOURIS  -  E : EXAMINER"),Paper,29*S,H-54*S,GEngine->GetSmallFont(),1.0f*S);
+    }
     if (Director.IsValid())
     {
         DrawRect(Ink,18*S,18*S,320*S,71*S);
