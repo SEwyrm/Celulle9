@@ -1,6 +1,6 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { buildWorld } from './world.js?v=house5';
-import { createAudio } from './audio.js?v=house9';
+import { buildWorld } from './world.js?v=house6';
+import { createAudio } from './audio.js?v=house10';
 import * as art from './art.js?v=house2';
 import { DOCS, goal, hint } from './story.js?v=house5';
 
