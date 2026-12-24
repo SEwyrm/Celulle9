@@ -1,10 +1,19 @@
-# CELLULE9
+# CELLULE9 / THE HOUSE
 
-Ce dépôt contient deux prototypes : le jeu web **THE HOUSE — 03:17** (racine et dossier `web/`) et le prototype Unreal en wagon (dossiers `Source/`, `Config/`, `Content/`).
+Le dépôt contient actuellement deux bases distinctes :
 
-## THE HOUSE (web)
+- **THE HOUSE — 03:17** : prototype jouable dans le navigateur (racine et dossier `web/`).
+- **CELLULE9 Unreal** : ancien prototype indépendant en wagons de transit. Il sert de base technique Unreal, mais **ce n'est pas encore THE HOUSE**.
 
-Horreur en vue subjective : revenir dans la maison familiale, comprendre la disparition de sa mère et en sortir. Entrée, salon, cuisine, bureau, chambre, grenier et cave ; énigmes, deux issues, sons synthétisés et apparitions désactivables.
+## Direction du projet
+
+La priorité validée est une refonte **PC en premier**, avec une ambition visuelle horrifique réaliste. La version iPhone sera adaptée ensuite, avec un profil de rendu et des contrôles tactiles dédiés.
+
+Un rendu AAA ne peut pas être obtenu par de simples réglages graphiques. Il faudra intégrer et valider de vrais environnements et objets 3D, des matériaux PBR, des éclairages travaillés, des animations, une créature crédible et une mise en scène sonore. Aucun de ces éléments ne doit être considéré comme terminé tant qu'il n'est pas présent dans le projet et testé en jeu.
+
+## THE HOUSE (prototype web actuel)
+
+Horreur en vue subjective : revenir dans la maison familiale, comprendre la disparition de sa mère et en sortir. Entrée, salon, cuisine, bureau, chambre, grenier et cave ; énigmes, deux issues et sons synthétisés.
 
 - **PC** · ZQSD / WASD ou flèches, souris, **E** agir, **F** lampe, **J** journal, **H** indice, **Maj** courir, **Échap** pause.
 - **Mobile** · joystick à gauche, glisser pour regarder, boutons **ACTION** et **LAMPE**.
@@ -14,46 +23,26 @@ Horreur en vue subjective : revenir dans la maison familiale, comprendre la disp
 | --- | --- |
 | `web/game.js` | commandes, énigmes, évènements |
 | `web/world.js` | construction de la maison |
-| `web/story.js` | textes, objectifs, indices (contient les solutions) |
+| `web/story.js` | textes, objectifs, indices |
 | `web/audio.js` | bande son |
 | `web/art.js` | textures et visage |
 
-## Prototype Unreal
+## Base Unreal Engine 5.9
 
-Prototype d’horreur en vue subjective sous Unreal Engine 5.9. Le joueur traverse trois wagons de transit et découvre un protocole dont les consignes deviennent inquiétantes.
+Le projet Unreal présent dans ce dépôt est encore un prototype en wagons. Il n'a pas encore été converti en maison et ne contient pas de bibliothèque d'assets réalistes.
 
-### Direction artistique
+### Première préparation PC
 
-Le projet associe une architecture de train rétro-industrielle à une administration clinique, dans l’esprit de *Severance*. Les panneaux émaillés, les banquettes cousues, les néons encastrés et les cadres de fenêtres sont générés en C++. La narration environnementale s’inspire de l’approche de *SOMA* et la tension des couloirs de celle de *P.T.* Les formes, sons et textes de CELLULE9 sont créés pour ce prototype.
+Le fichier `Config/DefaultEngine.ini` active maintenant une base de rendu PC avec Lumen, les réflexions Lumen, Virtual Shadow Maps, Nanite et l'anti-aliasing temporel. Ces options préparent le projet mais ne créent pas, à elles seules, des graphismes réalistes. La compilation et le rendu doivent être validés dans Unreal Engine 5.9.
 
-### Démarrer sur PC
+### Étapes restantes avant une vraie version haut de gamme
 
-1. Installer Unreal Engine 5.9 et les outils de compilation C++ compatibles avec cette version.
-2. Ouvrir `CELLULE9.uproject` et compiler le module si Unreal le demande.
-3. Le script `Content/Python/init_unreal.py` crée les matériaux et les sons dans `/Game/CELLULE9_Art` au démarrage de l’éditeur. Vérifier le journal de sortie si cette étape échoue.
-4. Ouvrir la carte `/Engine/Maps/Entry` si nécessaire, puis cliquer sur **Play**. Le wagon est généré au lancement du jeu.
+1. Construire le niveau de la maison et remplacer progressivement le décor provisoire en wagons.
+2. Intégrer des assets 3D de qualité professionnelle : architecture, mobilier, accessoires et créature.
+3. Créer les matériaux PBR et les éclairages cinématiques, puis valider les performances sur PC.
+4. Ajouter animations, interactions, séquences de peur et mixage audio.
+5. Une fois la version PC stable, créer un profil mobile avec niveaux de détail, textures, éclairage et contrôles adaptés.
 
-Les anciennes cartes peuvent utiliser leur propre GameMode. Pour les conserver, ouvrir la carte Entry pour tester cette expérience.
+### État réel
 
-### Commandes
-
-- **PC** · ZQSD ou WASD pour marcher, souris pour regarder, **E** pour interagir.
-- **Android et iOS** · glisser à gauche pour marcher, glisser à droite pour regarder, toucher **ACTION** pour interagir.
-
-Valider le premier terminal ouvre la porte. Dans le deuxième wagon, activer les deux relais avant de valider le terminal. Dans le troisième, activer le dernier relais puis valider la sortie.
-
-### Mobile
-
-Le code tactile est intégré. Pour créer une application, configurer les outils Android ou iOS requis par Unreal puis utiliser **Package Project**. Le rendu utilise des matériaux simples, des lumières locales sans ombres et une géométrie regroupée. Les performances doivent être mesurées sur les appareils visés.
-
-### Organisation
-
-- `Source/CELLULE9` contient le jeu, les wagons, les interactions et le HUD.
-- `Content/Python/init_unreal.py` génère les matériaux et les sons originaux dans l’éditeur.
-- `Config` contient les réglages de démarrage et les commandes.
-
-Les fichiers générés dans `Content/CELLULE9_Art` doivent être enregistrés dans le dépôt après la première ouverture pour les partager et préparer une compilation distribuée.
-
-### État
-
-Le code source est prêt pour une première compilation dans Unreal. La compilation, le rendu et les versions mobiles restent à valider dans l’éditeur et sur appareils.
+La configuration graphique PC a été préparée dans le dépôt. **La refonte 3D de THE HOUSE n'est pas encore réalisée**, et aucune compilation Unreal ni validation visuelle n'a été effectuée dans cette session. Le prototype web reste la version jouable actuelle.
