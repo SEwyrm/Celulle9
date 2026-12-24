@@ -111,14 +111,50 @@ export function createAudio() {
   function voice() {
     if (!on || document.hidden) return;
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { sfx.whisper(); return; }
-    const lines = ['Viens ici… je te vois.','Approche-toi.','Je suis avec toi.','Camille… viens me retrouver.','N’aie pas peur… je suis là.','Je t’attends dans la maison.'];
-    const u = new SpeechSynthesisUtterance(lines[Math.random() * lines.length | 0]);
-    u.lang = 'fr-FR'; u.pitch = 1.7; u.rate = .82; u.volume = .78;
-    const voices = speechSynthesis.getVoices();
-    const french = voices.filter(v => v.lang?.toLowerCase().startsWith('fr'));
-    const feminine = french.find(v => /female|femme|audrey|amelie|julie|lea|marie/i.test(v.name));
-    if (feminine || french[0]) u.voice = feminine || french[0];
-    speechSynthesis.speak(u);
+
+    const lines = [
+      'Viens ici… je te vois.',
+      'Approche-toi… doucement.',
+      'Je suis avec toi.',
+      'Camille… viens me retrouver.',
+      'N’aie pas peur… je suis juste derrière toi.',
+      'Je t’attends dans la maison.',
+      'Tu peux sortir… viens près de moi.',
+      'Je sais où tu te caches.'
+    ];
+
+    // Attendre le chargement des voix : sur Safari/iPhone, la liste arrive parfois après le démarrage.
+    const speak = () => {
+      if (!on || document.hidden) return;
+      const voices = speechSynthesis.getVoices();
+      const french = voices.filter(v => /^fr([_-]|$)/i.test(v.lang || ''));
+      const femaleNames = /amelie|audrey|julie|lea|léa|marie|celine|céline|denise|hortense|virginie|female|femme|samantha/i;
+      const preferred = french.find(v => femaleNames.test(v.name));
+      const u = new SpeechSynthesisUtterance(lines[Math.random() * lines.length | 0]);
+      u.lang = 'fr-FR';
+      u.pitch = 2;
+      u.rate = .78;
+      u.volume = .95;
+      // Ne jamais choisir une voix masculine connue si une voix féminine française existe.
+      if (preferred) u.voice = preferred;
+      else if (french.length) {
+        const neutral = french.find(v => !/thomas|henri|paul|male|homme/i.test(v.name));
+        u.voice = neutral || french[0];
+      }
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    };
+
+    if (speechSynthesis.getVoices().length) speak();
+    else {
+      const previous = speechSynthesis.onvoiceschanged;
+      speechSynthesis.onvoiceschanged = () => {
+        speechSynthesis.onvoiceschanged = previous || null;
+        speak();
+      };
+      // Certains navigateurs ne déclenchent pas voiceschanged : second essai après chargement.
+      setTimeout(speak, 1200);
+    }
   }
   function doorKnock() {
     if (!ctx || !on) return;
