@@ -26,8 +26,8 @@ Le niveau source historique CELLULE9 / wagons est conservé. Le GameMode n'insta
 
 - [x] Retour à la dernière base du jeu avant les changements de distribution/cache Cloudflare.
 - [x] Séparation du GameMode historique et du niveau THE HOUSE.
-- [x] Générateur d'environnement Unreal avec architecture, mobilier et six matériaux à textures PBR (albedo, normal, AO/roughness/metallic packés).
-- [x] Éclairage pratique, fog et première composition intérieure.
+- [x] Générateur d'environnement Unreal avec architecture, mobilier et neuf matériaux à textures PBR (albedo, normal, AO/roughness/metallic packés).
+- [x] Éclairage pratique, fog et première composition intérieure, jardin forestier et sous-sol technique.
 - [ ] Modèles sculptés/maillés de qualité production, UV propres et textures haute résolution.
 - [ ] Animations de personnage et de créature, interactions complètes, cinématiques et sound design final.
 - [ ] Compilation Unreal, validation visuelle et profil de performances PC.
