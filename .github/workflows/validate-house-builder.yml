@@ -1,0 +1,22 @@
+name: Validate THE HOUSE builder
+
+on:
+  push:
+    paths:
+      - "Content/Python/build_the_house.py"
+      - ".github/workflows/validate-house-builder.yml"
+  pull_request:
+    paths:
+      - "Content/Python/build_the_house.py"
+      - ".github/workflows/validate-house-builder.yml"
+
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Unreal Python script syntax
+        run: python -m py_compile Content/Python/build_the_house.py
