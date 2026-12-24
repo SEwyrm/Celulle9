@@ -73,7 +73,8 @@ function ghostVoice(line, force = false) {
   const now = performance.now();
   if (!force && now - lastVoiceAt < 6500) return;
   lastVoiceAt = now;
-  audio.voice(line);
+  const clip = /derrière|derriere|juste derrière/i.test(line) ? 'derriere' : /dépêche|depeche|vite|cours/i.test(line) ? 'depeche' : 'je_sais';
+  if (!audio.voiceClip(clip)) audio.voice(line);
 }
 // Les évènements différés attendent la fin d'une pause ou d'une lecture.
 const later = (ms, fn) => queue.push({ t: ms / 1000, fn });
@@ -377,6 +378,7 @@ function ambientEvent() {
   else if (k < .45) audio.play('creak');
   else if (k < .65) audio.play('whisper');
   else if (k < .8) { flicker = 1.2; audio.play('tick'); }
+  else if (k < .9) audio.voiceClip('depeche_le_k');
   else if (f.kitchenKey && zone === 'house' && !apparition) {
     apparition = 5; ghost.position.set(0, 0, player.z > 0 ? -7 : 7.2); ghost.visible = true;
   }
