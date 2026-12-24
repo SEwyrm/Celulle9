@@ -28,7 +28,9 @@ export function createAudio() {
     for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
     drone(); rain(); pad(); piano(); heart();
     // Les événements de la maison reviennent à intervalles réguliers.
-    // Première réplique pendant le geste utilisateur (important pour Safari iOS).\n    voice();\n    loop(voice, () => 15000);
+    // Première réplique pendant le geste utilisateur (important pour Safari iOS).
+    voice();
+    loop(voice, () => 15000);
     loop(() => { if (on) sfx.doorKnock(); }, () => 25000);
   }
 
@@ -189,6 +191,7 @@ export function createAudio() {
 
   return {
     init,
+    voice,
     play(name, arg) { if (ctx && on) sfx[name](arg); },
     note(freq) { if (ctx && on) tone(freq); },
     tension(v) { tension = v; },
