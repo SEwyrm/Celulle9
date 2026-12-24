@@ -41,7 +41,7 @@ function whisper(){
  vf.type='bandpass';vf.frequency.value=620;vf.Q.value=2.2;vg.gain.setValueAtTime(.0001,now);vg.gain.linearRampToValueAtTime(.018,now+.8);vg.gain.exponentialRampToValueAtTime(.0001,now+duration);
  voice.connect(vf);vf.connect(vg);vg.connect(pan);voice.start(now);voice.stop(now+duration);
 }
-function setSound(on){soundEnabled=on;if(masterGain)masterGain.gain.setTargetAtTime(on?.42:0,audioCtx.currentTime,.12);$('sound').textContent=on?'SON : ON':'SON : OFF'}
+function setSound(on){soundEnabled=on;if(masterGain)masterGain.gain.setTargetAtTime(on ? .42 : 0,audioCtx.currentTime,.12);$('sound').textContent=on?'SON : ON':'SON : OFF'}
 
 const mat=(color,rough=.85,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const plaster=mat(0x49463d),wallDark=mat(0x292b27),wood=mat(0x40342b),floorMat=mat(0x302a23),trim=mat(0x171a17),cloth=mat(0x51483c),brass=mat(0x806344,.4,.65),paper=mat(0xb9ae91),black=mat(0x080b09);
