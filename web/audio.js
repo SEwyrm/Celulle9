@@ -27,10 +27,7 @@ export function createAudio() {
     const n = noiseBuf.getChannelData(0);
     for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
     drone(); rain(); pad(); piano(); heart();
-    // Les événements de la maison reviennent à intervalles réguliers.
-    // Première réplique pendant le geste utilisateur (important pour Safari iOS).
-    voice();
-    loop(voice, () => 15000);
+    // Les voix sont déclenchées par les événements du jeu, jamais par un minuteur.
     loop(() => { if (on) sfx.doorKnock(); }, () => 25000);
   }
 
@@ -110,7 +107,7 @@ export function createAudio() {
     for (const [m, v] of [[1, 1], [2, .35], [3.01, .12]]) env(osc('triangle', freq * m, t, 2.2), vol * v, .008, 2.2, t, out);
   }
 
-  function voice() {
+  function voice(line) {
     if (!on || document.hidden) return;
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       // Repli audible si la synthèse vocale n'existe pas sur le navigateur.
@@ -118,21 +115,17 @@ export function createAudio() {
       return;
     }
     const lines = [
-      'Viens ici… je te vois.',
-      'Approche-toi… doucement.',
-      'Je suis avec toi.',
-      'Camille… viens me retrouver.',
-      'N’aie pas peur… je suis juste derrière toi.',
-      'Je t’attends dans la maison.',
-      'Tu peux sortir… viens près de moi.',
-      'Je sais où tu te caches.'
+      'Viens ici… je te vois.', 'Ne touche pas à ça…', 'Tu es revenu…',
+      'Camille… tu m’entends ?', 'Je suis juste derrière toi.',
+      'Cette maison ne veut pas te laisser partir.', 'N’ouvre pas cette porte…',
+      'Tu as trouvé mes affaires…', 'Je t’attends depuis si longtemps.'
     ];
     const voices = speechSynthesis.getVoices();
     const french = voices.filter(v => /^fr([_-]|$)/i.test(v.lang || ''));
     const femaleNames = /amelie|audrey|julie|lea|léa|marie|celine|céline|denise|hortense|virginie|female|femme|samantha/i;
     const preferred = french.find(v => femaleNames.test(v.name));
     const neutral = french.find(v => !/thomas|henri|paul|male|homme/i.test(v.name));
-    const u = new SpeechSynthesisUtterance(lines[Math.random() * lines.length | 0]);
+    const u = new SpeechSynthesisUtterance(line || lines[Math.random() * lines.length | 0]);
     u.lang = 'fr-FR';
     u.pitch = 1.8;
     u.rate = .82;
