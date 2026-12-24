@@ -1,8 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { buildWorld } from './world.js?v=house4';
-import { createAudio } from './audio.js?v=house3';
+import { buildWorld } from './world.js?v=house5';
+import { createAudio } from './audio.js?v=house5';
 import * as art from './art.js?v=house2';
-import { DOCS, goal, hint } from './story.js?v=house4';
+import { DOCS, goal, hint } from './story.js?v=house5';
 
 const $ = id => document.getElementById(id), canvas = $('scene');
 const coarse = matchMedia('(pointer:coarse)').matches;
@@ -430,7 +430,7 @@ $('invite').onclick = async () => {
 $('pause').onclick = pause;
 $('resume').onclick = unpause;
 $('quit').onclick = () => location.reload();
-$('sound').onclick = () => { audio.enabled = !audio.enabled; $('sound').textContent = audio.enabled ? 'SON' : 'MUET'; };
+$('sound').onclick = () => { audio.enabled = !audio.enabled; $('sound').textContent = audio.enabled ? 'SON' : 'MUET'; };\n$('voice').onclick = () => { audio.init(); audio.voice(); $('voice').textContent = 'VOIX…'; setTimeout(() => { $('voice').textContent = 'VOIX'; }, 1800); };
 $('use').onclick = interact;
 $('lamp').onclick = () => playing && setLight(!lightOn);
 $('book').onclick = () => playing && openJournal();
