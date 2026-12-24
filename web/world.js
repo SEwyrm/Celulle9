@@ -305,5 +305,64 @@ export function buildWorld(scene) {
     const h = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), ghostly); h.position.y = y; g.add(h);
   }
 
+
+  // ───── ACTE IV — Forêt nocturne ─────
+  const forestFloor = flat(0x171d18), bark = flat(0x211b16), pine = flat(0x101b17), moss = flat(0x263328);
+  box(60, -.16, 0, 34, .3, 34, forestFloor);
+  // Chemin de terre, balises et arbres en silhouettes.
+  box(60, .005, 0, 3.2, .025, 30, flat(0x30291f));
+  for (let i = 0; i < 34; i++) {
+    const side = i % 2 ? -1 : 1, z = -14 + (i * 11 % 29), x = 60 + side * (4.5 + (i % 4) * 1.6);
+    cyl(x, 2.2, z, .22, 4.4, bark);
+    for (let j = 0; j < 3; j++) {
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.35 - j * .2, 2.5, 7), j === 1 ? moss : pine);
+      crown.position.set(x, 3.2 + j * .9, z); crown.castShadow = true; scene.add(crown);
+    }
+    collide(x, z, .7, .7);
+  }
+  for (let z = 7; z >= -9; z -= 4) {
+    const post = group(61.9, 0, z, 0);
+    box(0, .8, 0, .12, 1.6, .12, bark, post);
+    box(0, 1.35, -.04, .42, .24, .08, flat(0x8c7a50), post);
+  }
+  refs.forestRadio = group(60, 0, 4.1, 0, 'forestRadio');
+  box(0, .85, 0, .6, .5, .35, flat(0x25231e), refs.forestRadio);
+  box(0, 1.15, -.02, .38, .08, .22, flat(0x76664b), refs.forestRadio);
+  cyl(.18, 1.35, 0, .025, .42, M.dark, refs.forestRadio);
+  refs.forestTrail = group(60, 0, -3.2, 0, 'forestTrail');
+  box(0, 1.2, 0, .8, 1.4, .08, flat(0x594a35), refs.forestTrail);
+  box(0, 1.2, -.05, .58, .08, .02, flat(0xb39a62), refs.forestTrail);
+  refs.buildingDoor = group(72, 0, 0, 0, 'buildingDoor');
+  box(0, 1.25, 0, 1.5, 2.5, .18, flat(0x171817), refs.buildingDoor);
+  box(0, 2.7, -.02, 2.2, .16, .3, flat(0x332c25), refs.buildingDoor);
+  // ───── ACTE V — Bâtiment abandonné ─────
+  const concrete = flat(0x3c3b36), rust = flat(0x38251f);
+  box(100, -.15, 0, 14, .3, 12, flat(0x292a27));
+  box(100, 3.2, 0, 14, .25, 12, concrete);
+  box(93, 1.55, 0, .25, 3.1, 12, concrete);
+  box(107, 1.55, 0, .25, 3.1, 12, concrete);
+  box(100, 1.55, -6, 14, 3.1, .25, concrete);
+  box(96.4, 1.55, 6, 6.8, 3.1, .25, concrete);
+  box(104.9, 1.55, 6, 4.2, 3.1, .25, concrete);
+  box(100, 2.9, 6, 1.8, .35, .25, rust);
+  for (let x = 95; x <= 105; x += 2.5) {
+    box(x, .05, -5.7, .08, 2.6, .08, rust);
+    box(x, 2.65, -5.7, .08, .08, .08, rust);
+  }
+  // Néons cassés et poste d'écoute.
+  for (const [x, z] of [[96, -2.5], [104, 2.5]]) {
+    const lamp = new THREE.PointLight(0x9ab4a0, .65, 7); lamp.position.set(x, 2.6, z); scene.add(lamp);
+    box(x, 2.85, z, 1.2, .05, .12, flat(0x6a8275, .3, .2));
+  }
+  const desk = group(100, 0, -1.6);
+  solid(100, .78, -1.6, 2.6, .12, 1.1, rust, desk);
+  for (const x of [-1.1, 1.1]) for (const z of [-.35, .35]) box(x, .38, z, .08, .76, .08, M.dark, desk);
+  refs.buildingTape = group(100, .88, -1.65, 0, 'buildingTape');
+  box(0, .04, 0, .38, .08, .28, flat(0x171717), refs.buildingTape);
+  box(0, .09, -.02, .18, .015, .12, flat(0x9b8060), refs.buildingTape);
+  refs.buildingExit = group(105, 0, -3.8, 0, 'buildingExit');
+  box(0, 1.2, 0, 1.5, 2.4, .16, rust, refs.buildingExit);
+  collide(105, -3.8, 1.6, .3);
+
   return { colliders, doors, refs };
 }
