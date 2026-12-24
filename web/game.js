@@ -39,6 +39,8 @@ const LIGHTS = {
   house: [[0, 2.7, 4.5, 7], [0, 2.7, -3.5, 5], [-4.8, 2.7, 3.8, 9, 0xd89a62], [-4.8, 2.7, -4, 8, 0xb8c4a0], [4.8, 2.7, 4, 8, 0x9fc0a0], [4.6, 2.7, -4, 6, 0x8796c8]],
   attic: [[28, 2.3, 0, 6, 0x8796c8], [33, 2.3, 0, 7]],
   cellar: [[-30, 2.8, 2, 4, 0x8796a8], [-31.5, 1.5, -1, 0], [-28.5, 1.5, -1, 0], [-30, 1.5, .5, 0], [-30, 1.5, -2.5, 0], [-30, 2.4, -4, 2, 0xa02a1c]],
+  forest: [[60, 2.6, 4, 1.8, 0x839b86], [60, 2.5, -3, 1.2, 0x9a8b68], [65, 2.4, -8, .8, 0x667c71]],
+  building: [[96, 2.6, -2.5, 1.4, 0x9ab4a0], [104, 2.6, 2.5, 1.2, 0x9ab4a0], [100, 2.5, 4, .5, 0x8c7457]],
 };
 const CANDLES = ['rouge', 'noire', 'bleue', 'blanche'];
 
@@ -270,7 +272,7 @@ function interact() {
     case 'cellar': if (!f.box) locked('La cave est verrouillée. Quelqu’un gratte de l’autre côté.'); else { f.inCellar = true; audio.play('slam'); teleport('cellar', -30, 3.2, 0); later(1400, () => msg('La porte claque derrière vous. Quatre bougies.')); } break;
     case 'stairs': if (f.freed) teleport('house', 0, -6.8, Math.PI); else locked('La porte s’est refermée de l’autre côté.'); break;
     case 'forestRadio': if (!f.forestClue) { f.forestClue = true; audio.voice('Camille… le bâtiment est au bout du chemin. Ne suis pas la lumière.', 'whisper'); msg('La radio grésille : une voix donne une direction.'); save(); sync(); } else msg('La radio ne répète que votre prénom.'); break;
-    case 'forestTrail': if (f.forestClue) teleport('forest', 72, 0, -Math.PI / 2); else locked('Le chemin est noyé dans le brouillard. Trouvez d’abord la radio.'); break;
+    case 'forestTrail': if (f.forestClue) teleport('forest', 72, 2.6, 0); else locked('Le chemin est noyé dans le brouillard. Trouvez d’abord la radio.'); break;
     case 'buildingDoor': if (f.forestClue) teleport('building', 100, 4.8, 0); else locked('Il manque une indication pour trouver l’entrée.'); break;
     case 'buildingTape': if (!f.tapeHeard) { f.tapeHeard = true; audio.voice('Enregistrement… Sujet Camille. La maison n’était que le début. Le sujet doit être ramené au sous-sol.', 'whisper'); msg('La cassette mentionne un sous-sol et un dossier à votre nom.', 7); save(); sync(); } else msg('La cassette tourne en boucle.'); break;
     case 'buildingExit': if (f.tapeHeard) { f.campaignComplete = true; save(); openModal('<small>FIN DE L’ACTE V</small><h2>Le dossier CAMILLE</h2><p>Le bâtiment est vide. Sur l’écran, une caméra montre pourtant votre maison… avec quelqu’un qui attend à la fenêtre.</p><p>À suivre.</p>'); button('RETOURNER AU MENU', () => { store.del(SAVE); location.reload(); }, $('panel'), 'primary'); } else locked('La porte est verrouillée. Il faut écouter la cassette.'); break;
@@ -417,7 +419,7 @@ function frame(now) {
     if (zone === 'cellar' && i >= 1 && i <= 4) base = refs.candles[CANDLES[i - 1]].visible ? 2.2 : 0;
     const wobble = .94 + Math.sin(t * 7 + i * 3) * .04 + Math.sin(t * 17 + i) * .02;
     l.intensity = base * wobble * (flicker ? .35 + .3 * Math.sin(t * 11 + i) : 1) * (chase ? .6 : 1);
-    if (zone === 'house') l.color.set(chase ? 0xb03020 : LIGHTS.house[i][4] ?? 0xd8a868);
+    if (LIGHTS[zone]?.[i]) l.color.set(chase && zone === 'house' ? 0xb03020 : LIGHTS[zone][i][4] ?? 0xd8a868);
   });
   refs.pendulum.rotation.z = f.kitchenKey ? Math.sin(t * Math.PI) * .2 : 0;
   dust.position.set(player.x, 0, player.z); dust.rotation.y = t * .015;
