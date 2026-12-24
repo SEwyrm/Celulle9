@@ -35,7 +35,7 @@ def make_maps(name,kind,base):
                 col=(v,int(v*.96),int(v*.88))
             elif kind=="tile":
                 edge=min(x%64,63-x%64,y%64,63-y%64); h=.48+(noise-.5)*.025+(.06 if edge<3 else 0)
-                v=int(max(0,min(255,base[0]+(noise-.5)*12-(12 if edge<3 else 0))); col=(v,int(v*.98),int(v*.92))
+                v=int(max(0,min(255,base[0]+(noise-.5)*12-(12 if edge<3 else 0)))); col=(v,int(v*.98),int(v*.92))
             elif kind=="concrete":
                 crack=abs(math.sin(x*.04+math.sin(y*.025)*2)); h=.48+(noise-.5)*.13-(.12 if crack>.985 else 0)
                 v=int(max(0,min(255,base[0]+(noise-.5)*28))); col=(v,int(v*.98),int(v*.94))
