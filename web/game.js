@@ -68,7 +68,7 @@ const player = new THREE.Vector3(0, 1.62, 6.9);
 let yaw = 0, pitch = 0, playing = false, zone = 'house';
 let f = {}, docs = [], candleSeq = [], lit = false, lightOn = true;
 let chase = false, grace = 0, flicker = 0, eventClock = 20, apparition = 0, mirrorTime = 0, noticeTime = 0, stepDist = 0, tickClock = 0, rayClock = 0, focus = null;
-let queue = [], lastVoiceFocus = null, lastVoiceAt = 0, walkVoiceDistance = 0;
+let queue = [], lastVoiceFocus = null, lastVoiceAt = 0, walkVoiceDistance = 0, screamClock = 55;
 function ghostVoice(line, force = false) {
   const now = performance.now();
   if (!force && now - lastVoiceAt < 6500) return;
@@ -395,6 +395,14 @@ function frame(now) {
   const real = Math.min(.25, (now - last) / 1000 || 0), dt = Math.min(.05, real); last = now; const t = now / 1000;
   if (playing) {
     walk(dt);
+    if ((screamClock -= dt) <= 0) {
+      screamClock = 55;
+      if (!chase && !f.freed && $('modal').hidden) {
+        audio.scream();
+        flicker = 1.8;
+        msg('UN CRI DÉCHIRANT RÉSONNE DANS LA MAISON…', 3.5);
+      }
+    }
     for (const q of [...queue]) if ((q.t -= real) <= 0) { queue.splice(queue.indexOf(q), 1); q.fn(); }
     if (noticeTime > 0 && (noticeTime -= dt) <= 0) $('message').hidden = true;
     for (const d of Object.values(doors)) d.hinge.rotation.y += ((d.open ? d.swing * 1.7 : 0) - d.hinge.rotation.y) * Math.min(1, dt * 3);
@@ -436,7 +444,7 @@ function start(resume) {
   const s = resume && store.get(SAVE);
   if (s) { f = s.f; docs = s.docs; zone = s.zone; player.set(s.x, 1.62, s.z); yaw = s.yaw; }
   else { f = {}; docs = []; zone = 'house'; player.set(0, 1.62, 6.9); yaw = 0; store.del(SAVE); }
-  pitch = 0; candleSeq = []; queue = []; lastVoiceFocus = null; lastVoiceAt = 0; walkVoiceDistance = 0; ghost.visible = false; chase = false; apparition = 0;
+  pitch = 0; candleSeq = []; queue = []; lastVoiceFocus = null; lastVoiceAt = 0; walkVoiceDistance = 0; screamClock = 55; ghost.visible = false; chase = false; apparition = 0;
   if (f.ended) { f.ended = false; }
   setLight(true); sync(true);
   $('menu').hidden = true; $('hud').hidden = false; document.body.classList.add('playing');
