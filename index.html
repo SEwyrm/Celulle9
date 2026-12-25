@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090b0b">
 <title>THE HOUSE — 03:17</title>
-<link rel="stylesheet" href="./game.css?v=house4">
+<link rel="stylesheet" href="./game.css?v=weapons1">
 </head>
 <body>
 <canvas id="scene"></canvas><div class="grain"></div><div class="vignette"></div>
@@ -30,9 +30,9 @@
     </div>
   </div>
   <div class="objective"><small>OBJECTIF</small><div id="goal"></div><div id="inventory"></div></div>
-  <div id="crosshair">+</div><div id="prompt" hidden></div><div id="message" hidden></div>
+  <div id="crosshair">+</div><div id="weaponHud"><span>PISTOLET 9 MM</span><strong id="ammo">12 / 48</strong></div><div id="prompt" hidden></div><div id="message" hidden></div>
   <div id="touch"><div id="stick"></div></div>
-  <button id="lamp">LAMPE</button><button id="use">ACTION</button>
+  <button id="lamp">LAMPE</button><button id="use">ACTION</button><button id="fire">TIR</button><button id="reload">RECHARGER</button><button id="aim">VISER</button>
 </div>
 
 <div id="modal" class="modal" hidden><div id="panel" class="paper"></div></div>
@@ -40,6 +40,6 @@
 <div id="fade"></div>
 <div id="pauseScreen" class="screen" hidden><div class="menu-card compact"><div class="eyebrow">THE HOUSE</div><h2>PAUSE</h2><button id="resume">REPRENDRE</button><button id="quit" class="ghost">QUITTER AU MENU</button></div></div>
 
-<script type="module" src="./web/game.js?v=house13"></script>
+<script type="module" src="./web/game.js?v=weapons1"></script>
 </body>
 </html>
