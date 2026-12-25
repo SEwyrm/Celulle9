@@ -207,7 +207,7 @@ export function createAudio() {
     reload() { const t = ctx.currentTime; env(noise(t, .09, 'highpass', 2400, 2), .18, .002, .09, t, fx, false); env(noise(t + .28, .12, 'bandpass', 950, 2), .22, .002, .12, t + .28, fx, false); },
     hit() { const t = ctx.currentTime, o = osc('sawtooth', 210, t, .22); o.frequency.exponentialRampToValueAtTime(65, t + .2); env(o, .3, .003, .22, t); },
     slam() { const t = ctx.currentTime, o = osc('sine', 90, t, .7); o.frequency.exponentialRampToValueAtTime(28, t + .6);
-      env(o, .9, .004, .7, t); env(noise(t, .4, 'lowpass', 1100, 1), .55, .003, .4, t); }
+      env(o, .9, .004, .7, t); env(noise(t, .4, 'lowpass', 1100, 1), .55, .003, .4, t); },
     locked() { for (let i = 0; i < 4; i++) { const t = ctx.currentTime + i * .09; env(noise(t, .05, 'bandpass', 1900, 3), .22, .003, .05, t); } },
     pickup() { const t = ctx.currentTime; tone(880, t, .07); tone(1318, t + .09, .05); },
     paper() { const t = ctx.currentTime; env(noise(t, .35, 'highpass', 2500, 1), .09, .05, .35, t, fx, false); },
