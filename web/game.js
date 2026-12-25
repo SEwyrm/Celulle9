@@ -1,6 +1,6 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { buildWorld } from './world.js?v=house8';
-import { createAudio } from './audio.js?v=house10';
+import { createAudio } from './audio.js?v=weapons1';
 import * as art from './art.js?v=house2';
 import { DOCS, goal, hint } from './story.js?v=house6';
 
@@ -67,6 +67,23 @@ for (let i = 0; i < 300; i++) dustPos.set([(Math.random() - .5) * 8, Math.random
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
 const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x8d8470, size: .012, transparent: true, opacity: .55, depthWrite: false, map: art.sheet(32, 32, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 9, 0, 7); g.fill(); }) }));
 scene.add(dust);
+const weapon = new THREE.Group();
+const gunMetal = new THREE.MeshStandardMaterial({ color: 0x242724, metalness: .82, roughness: .3 });
+const gunDark = new THREE.MeshStandardMaterial({ color: 0x111411, metalness: .18, roughness: .72 });
+const gunEdge = new THREE.MeshStandardMaterial({ color: 0x625e52, metalness: .9, roughness: .24 });
+const addGunPart = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+  const mesh = new THREE.Mesh(geo, mat); mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz); weapon.add(mesh); return mesh;
+};
+addGunPart(new THREE.BoxGeometry(.13, .12, .48), gunMetal, 0, .075, -.19);
+addGunPart(new THREE.BoxGeometry(.145, .055, .38), gunEdge, 0, .145, -.19);
+addGunPart(new THREE.CylinderGeometry(.025, .025, .34, 12), gunDark, 0, .075, -.27, Math.PI / 2);
+addGunPart(new THREE.BoxGeometry(.105, .22, .13), gunDark, 0, -.085, -.015, -.18, 0, -.08);
+addGunPart(new THREE.BoxGeometry(.11, .035, .12), gunMetal, 0, -.19, -.015, -.18);
+addGunPart(new THREE.BoxGeometry(.025, .012, .04), gunEdge, 0, .18, -.35);
+const muzzleFlash = new THREE.Mesh(new THREE.ConeGeometry(.095, .32, 8), new THREE.MeshBasicMaterial({ color: 0xffc36a, transparent: true, opacity: .9 }));
+muzzleFlash.rotation.x = -Math.PI / 2; muzzleFlash.position.set(0, .075, -.53); muzzleFlash.visible = false; weapon.add(muzzleFlash);
+const muzzleLight = new THREE.PointLight(0xffa34a, 0, 2.2); muzzleLight.position.set(0, .07, -.5); weapon.add(muzzleLight);
+weapon.position.set(.28, -.27, -.48); weapon.rotation.set(-.04, -.04, -.02); camera.add(weapon);
 
 // ───── État ─────
 const player = new THREE.Vector3(0, 1.62, 6.9);
@@ -74,6 +91,7 @@ let yaw = 0, pitch = 0, playing = false, zone = 'house';
 let f = {}, docs = [], candleSeq = [], lit = false, lightOn = true;
 let chase = false, grace = 0, flicker = 0, eventClock = 20, apparition = 0, mirrorTime = 0, noticeTime = 0, stepDist = 0, tickClock = 0, rayClock = 0, focus = null;
 let queue = [];
+let ammo = 12, reserveAmmo = 48, reloading = false, reloadTime = 0, shotCooldown = 0, ghostHealth = 3, ghostStun = 0, aiming = false, recoil = 0;
 // Les voix ne sont jamais liées aux interactions : elles sont jouées par les événements aléatoires.
 // Les évènements différés attendent la fin d'une pause ou d'une lecture.
 const later = (ms, fn) => queue.push({ t: ms / 1000, fn });
@@ -113,11 +131,11 @@ function sync(instant) {
 
 // ───── Fenêtres ─────
 function openModal(html, cls = 'paper') {
-  playing = false; keys.clear(); move = [0, 0];
+  playing = false; weapon.visible = false; aiming = false; camera.fov = 74; camera.updateProjectionMatrix(); keys.clear(); move = [0, 0];
   document.exitPointerLock?.();
   const m = $('modal'); m.hidden = false; $('panel').className = cls; $('panel').innerHTML = html;
 }
-function closeModal() { $('modal').hidden = true; playing = true; lock(); }
+function closeModal() { $('modal').hidden = true; playing = true; weapon.visible = true; lock(); }
 function lock() { if (!coarse) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* non pris en charge */ } } }
 function button(label, fn, parent = $('panel'), cls = '') {
   const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = fn; parent.appendChild(b); return b;
@@ -213,7 +231,7 @@ function teleport(z, x, pz, ry) {
   }, 500);
 }
 function startChase() {
-  chase = true; grace = 2; ghost.position.set(0, 0, 2.6); ghost.visible = true; flicker = 1.5;
+  chase = true; ghostHealth = 3; ghostStun = 0; grace = 2; ghost.position.set(0, 0, 2.6); ghost.visible = true; flicker = 1.5;
   audio.play('scare', true); msg('« CAMILLE… » Elle est dans le couloir. FUYEZ VERS LA CAVE !', 5);
 }
 function caught() {
@@ -347,6 +365,7 @@ function walk(dt) {
 
 const roomOf = p => Math.abs(p.x) < 1.7 ? 'hall' : (p.x < 0 ? 'w' : 'e') + (p.z > 0 ? 's' : 'n');
 function chaseStep(dt) {
+  if (ghostStun > 0) { ghostStun = Math.max(0, ghostStun - dt); ghost.lookAt(player.x, 0, player.z); return; }
   if ((grace -= dt) > 0) { ghost.lookAt(player.x, 0, player.z); return; }
   const er = roomOf(ghost.position), pr = roomOf(player);
   let tx = player.x, tz = player.z;
@@ -381,12 +400,52 @@ function look(dx, dy, k = 1) {
   pitch = Math.max(-1.3, Math.min(1.3, pitch - dy * yawSensitivity * k));
 }
 function setLight(on) { lightOn = on; flashlight.intensity = on ? 26 : 0; $('lamp').classList.toggle('off', !on); audio.play('tick'); }
+function syncAmmo() {
+  $('ammo').textContent = reloading ? 'RECHARGEMENT…' : String(ammo) + ' / ' + String(reserveAmmo);
+  $('reload').disabled = reloading || reserveAmmo <= 0 || ammo >= 12;
+}
+function reloadWeapon() {
+  if (!playing || reloading || reserveAmmo <= 0 || ammo >= 12) return;
+  reloading = true; reloadTime = 1.35; audio.play('reload'); syncAmmo();
+}
+const shotRay = new THREE.Raycaster();
+function fireWeapon() {
+  if (!playing || !$('modal').hidden || reloading || shotCooldown > 0) return;
+  if (ammo <= 0) { audio.play('locked'); msg('Chargeur vide. Appuyez sur R pour recharger.', 2.5); return; }
+  ammo--; shotCooldown = .24; recoil = Math.min(.18, recoil + .12);
+  muzzleFlash.visible = true; muzzleLight.intensity = 5.5;
+  setTimeout(() => { muzzleFlash.visible = false; muzzleLight.intensity = 0; }, 65);
+  audio.play('gunshot'); syncAmmo();
+  const spread = aiming ? .006 : .025;
+  shotRay.far = 25;
+  shotRay.setFromCamera(new THREE.Vector2((Math.random() - .5) * spread, (Math.random() - .5) * spread), camera);
+  if (!ghost.visible) return;
+  const hit = shotRay.intersectObjects(ghost.children, true)[0];
+  if (!hit) return;
+  ghostHealth--; ghostStun = 1.05; flicker = .45; audio.play('hit');
+  const away = new THREE.Vector3(ghost.position.x - player.x, 0, ghost.position.z - player.z).normalize();
+  ghost.position.addScaledVector(away, .65);
+  msg(ghostHealth > 0 ? 'IMPACT — ' + ghostHealth + ' COUPS AVANT QU’ELLE RECULE' : 'Elle recule dans l’obscurité…', 2.2);
+  if (ghostHealth <= 0) {
+    ghost.visible = false; chase = false; apparition = 0; ghostStun = 0; audio.play('scare', true);
+    later(8500, () => { if (zone === 'house' && f.box && !f.freed) startChase(); });
+  }
+}
+function setAim(on) {
+  aiming = !!on && playing; camera.fov = aiming ? 57 : 74; camera.updateProjectionMatrix();
+  $('aim').classList.toggle('active', aiming);
+}
 
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const real = Math.min(.25, (now - last) / 1000 || 0), dt = Math.min(.05, real); last = now; const t = now / 1000;
   if (playing) {
+    shotCooldown = Math.max(0, shotCooldown - dt);
+    if (reloading && (reloadTime -= dt) <= 0) { const take = Math.min(12 - ammo, reserveAmmo); ammo += take; reserveAmmo -= take; reloading = false; syncAmmo(); audio.play('pickup'); }
+    weapon.position.x += ((aiming ? .05 : .28) - weapon.position.x) * Math.min(1, dt * 12);
+    weapon.position.y += ((aiming ? -.24 : -.27) + recoil - weapon.position.y) * Math.min(1, dt * 15);
+    recoil = Math.max(0, recoil - dt * .9);
     walk(dt);
     for (const q of [...queue]) if ((q.t -= real) <= 0) { queue.splice(queue.indexOf(q), 1); q.fn(); }
     if (noticeTime > 0 && (noticeTime -= dt) <= 0) $('message').hidden = true;
@@ -419,6 +478,7 @@ function frame(now) {
   dust.position.set(player.x, 0, player.z); dust.rotation.y = t * .015;
   camera.position.set(player.x, player.y + (playing ? Math.sin(stepDist / .75 * Math.PI) * .025 : 0), player.z);
   camera.rotation.set(pitch, yaw, 0);
+  weapon.visible = playing && $('modal').hidden;
   if (playing && (rayClock -= dt) <= 0) { rayClock = .1; camera.updateMatrixWorld(); raycast(); }
   renderer.render(scene, camera);
 }
@@ -430,6 +490,7 @@ function start(resume) {
   if (s) { f = s.f; docs = s.docs; zone = s.zone; player.set(s.x, 1.62, s.z); yaw = s.yaw; }
   else { f = {}; docs = []; zone = 'house'; player.set(0, 1.62, 6.9); yaw = 0; store.del(SAVE); }
   pitch = 0; candleSeq = []; queue = []; ghost.visible = false; chase = false; apparition = 0;
+  ammo = 12; reserveAmmo = 48; reloading = false; reloadTime = 0; shotCooldown = 0; ghostHealth = 3; aiming = false; setAim(false); weapon.visible = true; syncAmmo();
   if (f.ended) { f.ended = false; }
   setLight(true); sync(true);
   $('menu').hidden = true; $('hud').hidden = false; document.body.classList.add('playing');
@@ -440,9 +501,9 @@ function start(resume) {
 }
 function pause() {
   if (!playing) return;
-  playing = false; keys.clear(); move = [0, 0]; document.exitPointerLock?.(); $('pauseScreen').hidden = false; audio.pause(true);
+  playing = false; weapon.visible = false; setAim(false); keys.clear(); move = [0, 0]; document.exitPointerLock?.(); $('pauseScreen').hidden = false; audio.pause(true);
 }
-function unpause() { $('pauseScreen').hidden = true; playing = true; audio.pause(false); lock(); }
+function unpause() { $('pauseScreen').hidden = true; playing = true; weapon.visible = true; audio.pause(false); lock(); }
 
 $('play').onclick = () => start(false);
 $('resumeSave').onclick = () => start(true);
@@ -459,6 +520,9 @@ $('resume').onclick = unpause;
 $('quit').onclick = () => location.reload();
 $('sound').onclick = () => { audio.enabled = !audio.enabled; $('sound').textContent = audio.enabled ? 'SON' : 'MUET'; };
 $('use').onclick = interact;
+$('fire').onclick = fireWeapon;
+$('reload').onclick = reloadWeapon;
+$('aim').onclick = () => setAim(!aiming);
 $('lamp').onclick = () => playing && setLight(!lightOn);
 $('book').onclick = () => playing && openJournal();
 $('help').onclick = () => playing && msg(hint(f), 7);
@@ -472,6 +536,7 @@ addEventListener('keydown', e => {
   if (!playing) return;
   keys.add(e.code);
   if (e.repeat) return;
+  if (e.code === 'KeyR') reloadWeapon();
   if (e.code === 'KeyE') interact();
   if (e.code === 'KeyF') setLight(!lightOn);
   if (e.code === 'KeyJ') openJournal();
@@ -483,6 +548,9 @@ addEventListener('blur', () => { keys.clear(); move = [0, 0]; });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing && !coarse) pause(); });
 document.addEventListener('mousemove', e => { if (playing && document.pointerLockElement === canvas) look(e.movementX, e.movementY); });
 canvas.addEventListener('click', () => { if (playing) lock(); });
+canvas.addEventListener('mousedown', e => { if (e.button === 0 && playing && !coarse) fireWeapon(); if (e.button === 2 && playing) setAim(true); });
+addEventListener('mouseup', e => { if (e.button === 2) setAim(false); });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 let moveId = null, lookId = null, origin = [0, 0], drag = [0, 0];
 const pad = $('touch'), stick = $('stick');
@@ -507,7 +575,7 @@ sync(true);
 requestAnimationFrame(frame);
 // Point d'accès pour les tests automatisés (?debug).
 if (location.search.includes('debug')) window.__house = {
-  get state() { return { f, docs, zone, x: player.x, z: player.z, yaw, focus, chase, playing }; },
+  get state() { return { f, docs, zone, x: player.x, z: player.z, yaw, focus, chase, playing, ammo, reserveAmmo, ghostHealth }; },
   set(x, z, y, p = 0) { player.x = x; player.z = z; yaw = y; pitch = p; },
   hold(k, on) { on ? keys.add(k) : keys.delete(k); },
   blocked,
