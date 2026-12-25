@@ -73,7 +73,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   body.playing #use,body.playing #lamp{display:block;position:absolute;right:max(22px,env(safe-area-inset-right));border-radius:50%;border:1px solid #b9785e;background:#171a16cc;color:#e0c7ae;font:10px 'DM Mono',monospace;pointer-events:auto;touch-action:manipulation}
   #use{bottom:calc(34px + env(safe-area-inset-bottom));width:68px;height:68px;right:max(22px,env(safe-area-inset-right))}
   #use.ready{background:var(--rust);color:#100e0c}
-  #lamp{bottom:calc(112px + env(safe-area-inset-bottom));width:54px;height:54px}
+  #lamp{bottom:calc(126px + env(safe-area-inset-bottom));right:calc(104px + env(safe-area-inset-right));width:54px;height:54px}
   body.playing #fire,body.playing #reload,body.playing #aim{display:block;position:absolute;right:max(22px,env(safe-area-inset-right));border-radius:50%;border:1px solid #b9785e;background:#171a16dd;color:#e0c7ae;font:10px 'DM Mono',monospace;pointer-events:auto;touch-action:manipulation}
   #fire{bottom:calc(116px + env(safe-area-inset-bottom));width:72px;height:72px;background:#8d3e2d!important;color:#fff!important;font-weight:600!important}
   #reload{bottom:calc(198px + env(safe-area-inset-bottom));width:64px;height:42px;border-radius:20px!important}
