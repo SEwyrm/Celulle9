@@ -82,7 +82,6 @@ addGunPart(new THREE.BoxGeometry(.11, .035, .12), gunMetal, 0, -.19, -.015, -.18
 addGunPart(new THREE.BoxGeometry(.025, .012, .04), gunEdge, 0, .18, -.35);
 const muzzleFlash = new THREE.Mesh(new THREE.ConeGeometry(.095, .32, 8), new THREE.MeshBasicMaterial({ color: 0xffc36a, transparent: true, opacity: .9 }));
 muzzleFlash.rotation.x = -Math.PI / 2; muzzleFlash.position.set(0, .075, -.53); muzzleFlash.visible = false; weapon.add(muzzleFlash);
-const muzzleLight = new THREE.PointLight(0xffa34a, 0, 2.2); muzzleLight.position.set(0, .07, -.5); weapon.add(muzzleLight);
 weapon.position.set(.28, -.27, -.48); weapon.rotation.set(-.04, -.04, -.02); camera.add(weapon);
 
 // ───── État ─────
@@ -413,8 +412,8 @@ function fireWeapon() {
   if (!playing || !$('modal').hidden || reloading || shotCooldown > 0) return;
   if (ammo <= 0) { audio.play('locked'); msg('Chargeur vide. Appuyez sur R pour recharger.', 2.5); return; }
   ammo--; shotCooldown = .24; recoil = Math.min(.18, recoil + .12);
-  muzzleFlash.visible = true; muzzleLight.intensity = 5.5;
-  setTimeout(() => { muzzleFlash.visible = false; muzzleLight.intensity = 0; }, 65);
+  muzzleFlash.visible = true;
+  setTimeout(() => { muzzleFlash.visible = false; }, 65);
   audio.play('gunshot'); syncAmmo();
   const spread = aiming ? .006 : .025;
   shotRay.far = 25;
