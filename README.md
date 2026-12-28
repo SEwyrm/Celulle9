@@ -1,36 +1,35 @@
-# THE HOUSE — 03:17
+# CELLULE9 — Container Port Overrun
 
-Le dépôt conserve deux bases séparées :
+FPS 3D jouable dans le navigateur (three.js r128, sans build).
 
-- **Prototype web** : ancienne version jouable, conservée pour référence et pour les tests rapides.
-- **THE HOUSE Unreal Engine 5.9** : nouvelle direction de production, PC en premier. Le projet est en cours de reconstruction ; le niveau généré est un premier blockout architectural et PBR, pas un jeu AAA terminé.
+## Lancer
 
-## Direction artistique
+Ouvrir `index.html` via un serveur statique (ex. `python3 -m http.server 8000`), puis aller sur http://localhost:8000.
+Les pointeurs (souris / gamepad / tactile) et l'audio demandent un clic initial.
 
-Horreur psychologique réaliste, maison familiale du nord de la France, fin d'automne, 03:17.
-Palette : bois ancien brun froid, plâtre jauni, carrelage usé, métal oxydé, tissus délavés, lumière tungstène malade et extérieurs bleu pétrole.
-Mise en scène : espaces domestiques crédibles, composition lisible, couloirs qui écrasent la perspective, fenêtres froides, sous-sol humide, forêt dense autour de la maison. Pas de néons décoratifs ni d'esthétique sci-fi.
+## Contrôles
 
-## Construire le premier niveau Unreal
+- **Clavier / souris** : WASD déplacement, souris visée, clic gauche tir, clic droit visée (point rouge), Maj sprint, Espace saut, Ctrl (ou X) glissade, C accroupi, 1–5 armes, molette ou Q pour l'arme précédente, R recharge, G grenade, V couteau, F Overdrive, Échap pause.
+- **Manette** : stick gauche déplacement, stick droit visée, A saut, B glissade, X recharge, Y couteau, LB/RB armes, LT visée, RT tir, Select Overdrive, Start pause.
+- **Tactile (paysage)** : stick gauche déplacement, glisser à droite pour viser, boutons FIRE / AIM / JUMP / SLIDE / R / Q / OD / MENU.
 
-1. Ouvrir CELLULE9.uproject avec **Unreal Engine 5.9**.
-2. Vérifier que le plugin **Python Editor Script** est activé, puis redémarrer l'éditeur si nécessaire.
-3. Dans Unreal : **Tools → Execute Python Script**.
-4. Exécuter Content/Python/build_the_house.py.
-5. Le script crée les textures albedo, normal et ORM dans Saved/THE_HOUSE_PBR, les importe dans /Game/THE_HOUSE/Textures, construit les matériaux PBR et génère la map /Game/THE_HOUSE/Maps/L_House_Prototype.
-6. Ouvrir cette map depuis le Content Browser et lancer Play. Le PlayerStart est placé dans l'entrée.
+## Jeu
 
-Le niveau source historique CELLULE9 / wagons est conservé. Le GameMode n'instancie plus le décor du train dans la map THE HOUSE et respecte le PlayerStart.
+- 8 vagues de survie, avec des améliorations cumulables entre les vagues.
+- Vague 8 : boss exo-suit à 3 phases (noyau faible, renforts, tirs de roquettes à zone télégraphiée).
+- Armure 150 au départ, recharge de 55/s après 1 s sans dégâts.
+- Dégâts des attaques joueur ×1,25 ; pas de dégâts ennemis augmentés ni d'auto-dégâts explosifs.
+- Tirs à la tête ×2,5, noyau ×2 ; glissade, saut et rang de style rapportent des points.
+- Overdrive de 8 s : cadence ×2,2 et munitions infinies.
 
-## État honnête du travail
+## Structure
 
-- [x] Retour à la dernière base du jeu avant les changements de distribution/cache Cloudflare.
-- [x] Séparation du GameMode historique et du niveau THE HOUSE.
-- [x] Générateur d'environnement Unreal avec architecture, mobilier et neuf matériaux à textures PBR (albedo, normal, AO/roughness/metallic packés).
-- [x] Éclairage pratique, fog et première composition intérieure, jardin forestier et sous-sol technique.
-- [ ] Modèles sculptés/maillés de qualité production, UV propres et textures haute résolution.
-- [ ] Animations de personnage et de créature, interactions complètes, cinématiques et sound design final.
-- [ ] Compilation Unreal, validation visuelle et profil de performances PC.
-- [ ] Adaptation iPhone seulement après validation PC.
+- `index.html` : HUD, menus, styles et contrôles tactiles.
+- `js/game.js` : moteur (scène, joueur, armes, IA, vagues, audio synthétisé).
 
-**Important :** le générateur crée les assets et le niveau dans l'éditeur Unreal ; ces fichiers binaires .uasset / .umap sont générés localement par Unreal et ne sont pas présents dans Git tant qu'ils ne sont pas exportés/ajoutés. Le script doit encore être exécuté et validé dans Unreal 5.9. Aucune compilation ou validation en jeu n'est revendiquée ici.
+## Limites connues
+
+- Les modèles sont des primitives géométriques, pas des modèles hyperréalistes ; aucun modèle 3D généré par IA n'est intégré.
+- La musique est synthétisée (oscillateurs) ; aucune piste audio n'est fournie.
+- La visée utilise un FOV réduit et un point rouge 3D sur l'optique, pas une seconde caméra rendue dans une lunette.
+- Les organes de visée mécaniques du fusil à pompe sont basiques.
