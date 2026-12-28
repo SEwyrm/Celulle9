@@ -25,6 +25,7 @@ Mode multi :
 - Chaque round repart avec munitions et vie pleines ; l'argent et les achats restent pour le match.
 - Armure : 150 au départ, recharge de 55/s après 1 s sans dégâts. Elle absorbe 70 % des dégâts.
 - Dégâts des attaques du joueur ×1,25. Pas d'auto-dégâts explosifs.
+- Coffres d'armes répartis sur la carte (14 par round) : fusil à pompe, roquettes ou grenades. Le joueur part avec fusil, couteau et grenades.
 - Tir à la tête ×2,5. Overdrive de 8 s (cadence ×2,2, munitions infinies) rechargé par les frags, sur PC uniquement.
 
 ## Contrôles

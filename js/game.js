@@ -144,6 +144,11 @@ function onNet(m) {
       if (G.phase === 'play' && P.alive && P.invuln <= 0) hurtPlayer(m.dmg);
       break;
     case 'fx': remoteFx(m); break;
+    case 'chest': {
+      const c = chests.find((x) => x.id === m.id);
+      if (c) openChest(c, true);
+      break;
+    }
     case 'died':
       if (NET.host) hostKill(NET.slot);   // le joueur distant est mort : je marque le point
       break;
@@ -185,7 +190,7 @@ function hostStartRound() {
   G.round++;
   G.score = [0, 0];
   G.endsAt = 0;
-  broadcastPhase({ phase: 'play' });
+  broadcastPhase({ phase: 'play', chests: makeChests(14) });
 }
 function hostKill(killerSlot) {
   if (!NET.host || G.phase !== 'play') return;
@@ -212,7 +217,7 @@ function hostTick() {
   if (nowS() < G.endsAt) return;
   if (G.phase === 'countdown') {
     G.round = 1; G.rw = [0, 0]; G.score = [0, 0]; G.endsAt = 0;
-    broadcastPhase({ phase: 'play' });
+    broadcastPhase({ phase: 'play', chests: makeChests(14) });
   } else if (G.phase === 'shop') {
     hostStartRound();
   }
@@ -243,7 +248,7 @@ function applyPhase(m) {
     hideAllOv();
     $('hud').classList.remove('hidden');
     if (prev !== 'play') {
-      if (prev === 'countdown' || prev === 'shop' || prev === 'lobby' || prev === 'off') newRoundLocal();
+      if (prev === 'countdown' || prev === 'shop' || prev === 'lobby' || prev === 'off') { newRoundLocal(); if (m.chests) spawnChests(m.chests); }
       banner('ROUND ' + G.round);
       requestLock();
     }
@@ -299,7 +304,8 @@ function newRoundLocal() {
   ammo.grenade = { mag: Math.min(6, ammo.grenade.mag > 0 ? ammo.grenade.mag : 2), res: 0 };
   P.hp = P.maxHp; P.armor = P.maxArmor;
   P.lastHitT = -9;
-  cur = 'rifle'; lastCur = 'shotgun';
+  P.owned = { rifle: true, melee: true, grenade: true, shotgun: false, rocket: false };
+  cur = 'rifle'; lastCur = 'melee';
   respawnLocal();
 }
 
@@ -320,11 +326,11 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.25;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x2a2230);
-scene.fog = new THREE.FogExp2(0x3a2b33, 0.011);
+scene.background = new THREE.Color(0x3a3242);
+scene.fog = new THREE.FogExp2(0x4a3d46, 0.008);
 const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 500);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
@@ -339,16 +345,16 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-const sun = new THREE.DirectionalLight(0xffa868, 1.5);
+const sun = new THREE.DirectionalLight(0xffa868, 2.2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 260 });
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
-scene.add(new THREE.HemisphereLight(0x7b86a0, 0x2a2019, 0.6));
+scene.add(new THREE.HemisphereLight(0x8c97b4, 0x3a2e24, 0.9));
 const lampLights = [];
 for (let i = 0; i < 3; i++) {
-  const l = new THREE.PointLight(0xffc27a, 0.9, 26, 1.6);
+  const l = new THREE.PointLight(0xffc27a, 1.2, 28, 1.6);
   scene.add(l);
   lampLights.push(l);
 }
@@ -509,6 +515,65 @@ function buildWeaponMeshes() {
   armR.position.set(0.18, -0.24, 0.22); armR.rotation.set(0.2, -0.2, 0);
   viewRoot.add(armL, armR);
   viewRoot.position.set(0.26, -0.24, -0.5);
+}
+
+// ---------- coffres d'armes ----------
+const CHEST_WEAPONS = ['shotgun', 'shotgun', 'rocket', 'grenade', 'grenade'];
+const chests = [];
+function makeChests(n) {
+  const list = [];
+  for (let i = 0; i < (n || 14); i++) {
+    let x = 0, z = 0, ok = false;
+    for (let t = 0; t < 20 && !ok; t++) {
+      x = rnd(-ARENA + 8, ARENA - 8); z = rnd(-ARENA + 8, ARENA - 8);
+      ok = !colliderBlocked(x, z, 1.4) && Math.hypot(x, z) > 8;
+    }
+    if (!ok) continue;
+    list.push({ id: i, x: +x.toFixed(2), z: +z.toFixed(2), w: pick(CHEST_WEAPONS) });
+  }
+  return list;
+}
+function buildChestMesh(w) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.8), MAT(0x4a4a3a, 0.6, 0.4));
+  body.position.y = 0.4; body.castShadow = true; body.receiveShadow = true;
+  const band = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.12, 0.84), MAT(0xc9a227, 0.3, 0.8));
+  band.position.y = 0.55;
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.3), new THREE.MeshBasicMaterial({ color: w === 'grenade' ? 0x9fe39b : w === 'rocket' ? 0xff7a4a : 0xffd060 }));
+  glow.position.set(0, 0.86, 0);
+  g.add(body, band, glow);
+  return g;
+}
+function spawnChests(list) {
+  for (const c of chests) scene.remove(c.m);
+  chests.length = 0;
+  for (const d of list || []) {
+    const m = buildChestMesh(d.w);
+    m.position.set(d.x, 0, d.z);
+    m.rotation.y = rnd(0, TAU);
+    scene.add(m);
+    chests.push({ id: d.id, x: d.x, z: d.z, w: d.w, m, dead: false });
+  }
+}
+function openChest(c, fromNet) {
+  if (c.dead) return;
+  c.dead = true;
+  scene.remove(c.m);
+  const w = c.w;
+  P.owned[w] = true;
+  if (w === 'shotgun') ammo.shotgun = { mag: maxMag('shotgun'), res: 36 };
+  else if (w === 'rocket') ammo.rocket = { mag: 1, res: 6 };
+  else if (w === 'grenade') ammo.grenade.mag = Math.min(6, ammo.grenade.mag + 3);
+  if (P.alive) { lastCur = cur; cur = w; P.swapT = 0.25; P.reloadT = 0; }
+  banner(WEAPONS[w].name + ' — COFFRE');
+  SFX.play('pickup');
+  if (!fromNet) send({ t: 'chest', id: c.id });
+}
+function checkChests() {
+  if (G.phase !== 'play' || !P.alive) return;
+  for (const c of chests) {
+    if (!c.dead && Math.hypot(c.x - P.x, c.z - P.z) < 1.6) openChest(c, false);
+  }
 }
 
 // ---------- adversaire (opérateur humain, même modèle pour les deux joueurs) ----------
@@ -749,6 +814,7 @@ function startSolo() {
   resetAmmo();
   botRespawn();
   newRoundLocal();
+  spawnChests(makeChests(14));
   G.phase = 'play';
   hideAllOv();
   $('hud').classList.remove('hidden');
@@ -764,6 +830,7 @@ const P = {
   yaw: 0, pitch: 0, slideT: 0, slideSpeed: 0, slideDir: { x: 0, z: 0 }, lastSlideT: -9,
   alive: false, invuln: 0, respawnT: 0, money: 0,
   upg: { magMul: 1, dmgMul: 1, reloadMul: 1 },
+  owned: { rifle: true, melee: true, grenade: true, shotgun: false, rocket: false },
   od: { on: false, t: 0, meter: 0 },
   cd: 0, swapT: 0, reloadT: 0, kick: 0, pumpT: 0, knifeT: 0, aimT: 0, lastShotT: -9,
 };
@@ -954,18 +1021,21 @@ function doSlide() {
 function doSwap(dir) {
   if (G.phase !== 'play' || !P.alive) return;
   if (dir === 'last') {
+    if (!P.owned[lastCur]) return;
     const tmp = cur; cur = lastCur; lastCur = tmp;
   } else {
     const i = ORDER.indexOf(cur);
-    const j = (i + dir + ORDER.length) % ORDER.length;
-    lastCur = cur; cur = ORDER[j];
+    for (let k = 1; k <= ORDER.length; k++) {
+      const j = (i + dir * k + ORDER.length * 2) % ORDER.length;
+      if (P.owned[ORDER[j]]) { lastCur = cur; cur = ORDER[j]; break; }
+    }
   }
   P.swapT = 0.25;
   P.reloadT = 0;
   SFX.play('click');
 }
 function selectWeapon(k) {
-  if (k === cur || G.phase !== 'play' || !P.alive) return;
+  if (k === cur || G.phase !== 'play' || !P.alive || !P.owned[k]) return;
   lastCur = cur; cur = k; P.swapT = 0.25; P.reloadT = 0; SFX.play('click');
 }
 function doReload() {
@@ -1300,12 +1370,13 @@ function update(dt) {
     if (WEAPONS[cur].auto || !firePressed) { fireCurrent(); firePressed = true; }
   } else firePressed = false;
   if (SOLO_ON) botUpdate(dt);
+  checkChests();
   updateProjectiles(dt);
   updateEffects(dt);
   updateRemoteVisual(dt);
   sun.position.set(P.x - 60, 22, P.z + 45);
   sun.target.position.set(P.x, 0, P.z);
-  for (let i = 0; i < lampLights.length; i++) lampLights[i].intensity = 0.9 + Math.sin(S.time * 3 + i) * 0.04;
+  for (let i = 0; i < lampLights.length; i++) lampLights[i].intensity = 1.2 + Math.sin(S.time * 3 + i) * 0.05;
   updateHUD();
   if (G.phase === 'shop') updateShopTimer();
 }
