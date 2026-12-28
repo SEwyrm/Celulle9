@@ -88,6 +88,8 @@
   .mode:hover, .mode:focus { border-color:var(--amber); outline:none; }
   .mode b { display:block; font-size:18px; letter-spacing:.12em; margin-bottom:8px; color:var(--amber); }
   .mode span { display:block; font-size:13px; color:var(--dim); line-height:1.5; }
+  .sens { margin-top:22px; display:flex; flex-direction:column; align-items:center; gap:8px; font-size:13px; letter-spacing:.12em; color:var(--dim); }
+  .sens input { width:min(300px,70vw); accent-color:var(--amber); }
 
   /* HUD déplacé en haut sur mobile pour laisser le bas aux commandes */
   body.touch #top-center { top:8px; }
@@ -102,6 +104,7 @@
   /* touch (paysage) : pas de boutons slide / visée / overdrive */
   #touch { position:fixed; inset:0; pointer-events:none; display:none; }
   body.touch #touch { display:block; }
+  body.touch.in-menu #touch { display:none; }
   #stick { position:absolute; left:calc(16px + env(safe-area-inset-left, 0px)); bottom:calc(16px + env(safe-area-inset-bottom, 0px)); width:150px; height:150px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.2); pointer-events:none; }
   #stick-knob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%; background:rgba(255,255,255,.35); }
   #t-right { position:absolute; right:calc(16px + env(safe-area-inset-right, 0px)); bottom:calc(16px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:12px; align-items:flex-end; }
@@ -170,7 +173,11 @@
   <div class="sub">CONTAINER PORT DUEL · 1 VS 1</div>
   <div class="modes">
     <button class="mode" id="btn-solo"><b>MODE SOLO</b><span>S'entraîner contre un adversaire qui te tire dessus. Kills et morts affichés.</span></button>
-    <button class="mode" id="btn-multi"><b>MODE MULTI</b><span>Inviter un ami avec un lien. Rounds jusqu'à 5 frags, match en 3 rounds gagnants, boutique entre les rounds.</span></button>
+    <button class="mode" id="btn-multi"><b>MODE MULTI</b><span>Inviter un ami avec un lien ou un code. Rounds jusqu'à 5 frags, match en 3 rounds gagnants, boutique entre les rounds.</span></button>
+  </div>
+  <div class="sens">
+    <label for="sens">SENSIBILITÉ TACTILE · <span id="sens-val">100</span>%</label>
+    <input type="range" id="sens" min="40" max="200" step="10" value="100">
   </div>
 </div>
 
