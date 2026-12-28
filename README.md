@@ -1,35 +1,44 @@
-# CELLULE9 — Container Port Overrun
+# CELLULE9 — Container Port Duel
 
-FPS 3D jouable dans le navigateur (three.js r128, sans build).
+Duel 1 contre 1 jouable dans le navigateur (three.js r128 + PeerJS, sans build).
+Pas de mode solo : on invite un ami avec un lien.
 
 ## Lancer
 
-Ouvrir `index.html` via un serveur statique (ex. `python3 -m http.server 8000`), puis aller sur http://localhost:8000.
-Les pointeurs (souris / gamepad / tactile) et l'audio demandent un clic initial.
+Servir le dossier en HTTP (ex. `python3 -m http.server 8000`) puis ouvrir http://localhost:8000.
+Le multijoueur passe par le serveur de signalisation PeerJS (`0.peerjs.com`) : il doit être joignable.
+
+## Jouer
+
+1. **INVITER UN AMI** crée un salon et affiche un lien à copier.
+2. Ton ami ouvre le lien, clique sur **REJOINDRE**.
+3. Quand il est connecté, l'hôte clique sur **LANCER LE DUEL** (compte à rebours de 3 s).
+
+## Règles
+
+- Un round se gagne au premier à **5 frags**. Le match se gagne en **3 rounds**.
+- Réapparition rapide après une élimination (0,8 s) avec 1 s d'invulnérabilité, à l'opposé de l'adversaire.
+- Entre les rounds : boutique de 20 s. L'argent vient des éliminations ($300 par frag).
+- Chaque round repart avec munitions et vie pleines ; l'argent et les achats restent pour le match.
+- Armure : 150 au départ, recharge de 55/s après 1 s sans dégâts. Elle absorbe 70 % des dégâts.
+- Dégâts des attaques du joueur ×1,25. Pas d'auto-dégâts explosifs.
+- Tir à la tête ×2,5. Overdrive de 8 s (cadence ×2,2, munitions infinies) rechargé par les frags, sur PC uniquement.
 
 ## Contrôles
 
-- **Clavier / souris** : WASD déplacement, souris visée, clic gauche tir, clic droit visée (point rouge), Maj sprint, Espace saut, Ctrl (ou X) glissade, C accroupi, 1–5 armes, molette ou Q pour l'arme précédente, R recharge, G grenade, V couteau, F Overdrive, Échap pause.
+- **Clavier / souris** : WASD, souris pour viser, clic gauche tir, clic droit visée (lunette à point rouge et FOV réduit), Maj sprint, Espace saut, Ctrl ou X glissade, C accroupi, 1–5 armes, molette ou Q arme précédente, R recharge, G grenade, V couteau, F Overdrive, Échap pause.
 - **Manette** : stick gauche déplacement, stick droit visée, A saut, B glissade, X recharge, Y couteau, LB/RB armes, LT visée, RT tir, Select Overdrive, Start pause.
-- **Tactile (paysage)** : stick gauche déplacement, glisser à droite pour viser, boutons FIRE / AIM / JUMP / SLIDE / R / Q / OD / MENU.
-
-## Jeu
-
-- 8 vagues de survie, avec des améliorations cumulables entre les vagues.
-- Vague 8 : boss exo-suit à 3 phases (noyau faible, renforts, tirs de roquettes à zone télégraphiée).
-- Armure 150 au départ, recharge de 55/s après 1 s sans dégâts.
-- Dégâts des attaques joueur ×1,25 ; pas de dégâts ennemis augmentés ni d'auto-dégâts explosifs.
-- Tirs à la tête ×2,5, noyau ×2 ; glissade, saut et rang de style rapportent des points.
-- Overdrive de 8 s : cadence ×2,2 et munitions infinies.
+- **Tactile (paysage)** : stick gauche déplacement, glisser à droite pour regarder, boutons FIRE / JUMP / R / Q / MENU. Pas de glissade, de visée ni d'Overdrive sur mobile.
 
 ## Structure
 
-- `index.html` : HUD, menus, styles et contrôles tactiles.
-- `js/game.js` : moteur (scène, joueur, armes, IA, vagues, audio synthétisé).
+- `index.html` : HUD, menus (titre, lobby, rejoindre, pause, boutique, fin de match) et contrôles tactiles.
+- `js/game.js` : moteur, carte, armes, réseau PeerJS, phases de round et musique calme.
 
 ## Limites connues
 
-- Les modèles sont des primitives géométriques, pas des modèles hyperréalistes ; aucun modèle 3D généré par IA n'est intégré.
-- La musique est synthétisée (oscillateurs) ; aucune piste audio n'est fournie.
-- La visée utilise un FOV réduit et un point rouge 3D sur l'optique, pas une seconde caméra rendue dans une lunette.
-- Les organes de visée mécaniques du fusil à pompe sont basiques.
+- Le réseau est pair à pair : l'hôte arbitre les scores et les phases, mais chaque joueur déclare ses propres dégâts. Ce n'est pas un jeu anti-triche.
+- Les projectiles (roquettes, grenades) ne sont visibles que chez celui qui tire ; l'adversaire voit l'explosion.
+- Les modèles sont des primitives géométriques. Aucun modèle 3D généré ni piste audio n'est intégré ; la musique est synthétisée.
+- Pause locale : elle ne suspend pas l'adversaire, et les événements de phase reçus pendant la pause sont appliqués à la reprise.
+- Pas testé avec un vrai second joueur en réseau ; le test de fumée n'a pu valider que le chargement et le lobby.

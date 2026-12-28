@@ -3,39 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>CELLULE9 — Container Port Overrun</title>
+<title>CELLULE9 — Container Port Duel</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141018'/%3E%3Crect x='6' y='9' width='20' height='6' fill='%23c0392b'/%3E%3Crect x='6' y='17' width='20' height='6' fill='%23e8a33d'/%3E%3C/svg%3E">
 <style>
-  :root { --red:#c0392b; --amber:#e8a33d; --ink:#f2ece4; --dim:rgba(242,236,228,.6); }
+  :root { --red:#c0392b; --amber:#e8a33d; --ink:#f2ece4; --dim:rgba(242,236,228,.62); }
   * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; background:#0d0a10; color:var(--ink); font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  html, body { margin:0; height:100%; background:#0d0a10; color:var(--ink); font-family:"Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
   #c { position:fixed; inset:0; width:100%; height:100%; display:block; }
   .hidden { display:none !important; }
+  .panel { position:absolute; background:rgba(10,8,12,.55); border:1px solid rgba(255,255,255,.08); padding:8px 12px; border-radius:4px; }
 
   /* HUD */
   #hud { position:fixed; inset:0; pointer-events:none; }
-  .panel { position:absolute; background:rgba(10,8,12,.55); border:1px solid rgba(255,255,255,.08); padding:8px 12px; border-radius:4px; }
-  #top-left { left:16px; top:14px; }
-  #wave-lbl { font-weight:700; letter-spacing:.12em; font-size:15px; }
-  #score-lbl { font-size:13px; color:var(--dim); margin-top:2px; }
-  #rank-lbl { font-size:30px; font-weight:800; color:var(--amber); line-height:1; margin-top:4px; transition:transform .15s; }
-  #rank-lbl.bump { transform:scale(1.35); }
-  #bottom-left { left:16px; bottom:16px; width:280px; }
-  .bar { height:12px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; margin:4px 0 8px; }
+  #top-center { left:50%; top:12px; transform:translateX(-50%); text-align:center; min-width:260px; }
+  #score-big { font-size:30px; font-weight:800; letter-spacing:.08em; }
+  #score-big .sep { color:var(--dim); margin:0 10px; }
+  #round-lbl { font-size:12px; letter-spacing:.2em; color:var(--dim); margin-top:2px; }
+  #bottom-left { left:16px; bottom:16px; width:270px; }
+  .lbl { font-size:12px; letter-spacing:.1em; color:var(--dim); display:flex; justify-content:space-between; margin-top:6px; }
+  .bar { height:11px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; margin-top:4px; }
   .bar > div { height:100%; width:100%; transition:width .12s linear; }
   #hp-fill { background:linear-gradient(90deg,#8e1b12,#e74c3c); }
   #ar-fill { background:linear-gradient(90deg,#1d5e9b,#5dade2); }
   #od-fill { background:linear-gradient(90deg,#2b5dd6,#7fdcff); width:0; }
-  .lbl { font-size:12px; letter-spacing:.1em; color:var(--dim); display:flex; justify-content:space-between; }
-  #bottom-right { right:16px; bottom:16px; text-align:right; min-width:200px; }
+  #bottom-right { right:16px; bottom:16px; text-align:right; min-width:190px; }
   #wpn-name { font-size:12px; letter-spacing:.14em; color:var(--dim); }
   #ammo-main { font-size:44px; font-weight:800; line-height:1; }
   #ammo-res { font-size:14px; color:var(--dim); }
-  #boss { position:absolute; top:14px; left:50%; transform:translateX(-50%); width:min(520px,60vw); text-align:center; }
-  #boss-name { font-size:13px; letter-spacing:.2em; color:#ffb3a7; margin-bottom:4px; }
-  #boss-bar { height:10px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.15); }
-  #boss-fill { height:100%; width:100%; background:linear-gradient(90deg,#7a0f0f,#c0392b); transition:width .2s; }
-  #cross { position:absolute; left:50%; top:50%; width:22px; height:22px; transform:translate(-50%,-50%); transition:opacity .1s; }
+  #money { position:absolute; right:16px; top:12px; font-weight:700; color:#9fe39b; letter-spacing:.06em; }
+  #cross { position:absolute; left:50%; top:50%; width:22px; height:22px; transform:translate(-50%,-50%); }
   #cross::before, #cross::after { content:""; position:absolute; background:rgba(255,255,255,.85); }
   #cross::before { left:50%; top:0; width:2px; height:7px; transform:translateX(-50%); box-shadow:0 15px 0 rgba(255,255,255,.85); }
   #cross::after { top:50%; left:0; height:2px; width:7px; transform:translateY(-50%); box-shadow:15px 0 0 rgba(255,255,255,.85); }
@@ -44,54 +40,55 @@
   #scope { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .15s; background:radial-gradient(circle at 50% 50%, transparent 0 34%, rgba(0,0,0,.9) 36%); }
   #scope.on { opacity:1; }
   #vig { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .25s; background:radial-gradient(ellipse at center, transparent 45%, rgba(170,8,8,.85) 100%); }
-  #flash { position:fixed; inset:0; pointer-events:none; opacity:0; background:rgba(120,0,0,.25); }
-  #announce { position:absolute; top:30%; left:50%; transform:translate(-50%,-50%); font-size:34px; font-weight:800; letter-spacing:.2em; opacity:0; transition:opacity .4s; text-shadow:0 2px 12px #000; white-space:nowrap; }
+  #announce { position:absolute; top:34%; left:50%; transform:translate(-50%,-50%); font-size:34px; font-weight:800; letter-spacing:.2em; opacity:0; transition:opacity .4s; text-shadow:0 2px 12px #000; white-space:nowrap; }
   #announce.show { opacity:1; }
   #floats { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
   .float { position:absolute; font-weight:800; font-size:18px; color:#fff; text-shadow:0 1px 4px #000; animation:floatup .9s ease-out forwards; }
   .float.head { color:#ff6b5b; font-size:22px; }
-  .float.armor { color:#7fc8ff; }
   @keyframes floatup { from { transform:translate(-50%,0); opacity:1; } to { transform:translate(-50%,-46px); opacity:0; } }
 
   /* overlays */
-  .ov { position:fixed; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; background:rgba(8,5,10,.7); backdrop-filter:none; }
+  .ov { position:fixed; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; background:rgba(8,5,10,.72); padding:16px; }
   .ov.show { display:flex; }
   #ov-load { background:linear-gradient(180deg,#2a1730 0%,#7c3a2a 55%,#e28a3a 78%,#1b1420 100%); }
-  #ov-load .skyline { position:absolute; bottom:0; left:0; right:0; height:38%; background:
-    linear-gradient(90deg, transparent 0 4%, #120c12 4% 12%, transparent 12% 20%, #0f0b10 20% 30%, transparent 30%);
-    opacity:.85; }
+  #ov-load .skyline { position:absolute; bottom:0; left:0; right:0; height:38%; background:linear-gradient(90deg, transparent 0 4%, #120c12 4% 12%, transparent 12% 20%, #0f0b10 20% 30%, transparent 30%); opacity:.85; }
   h1 { font-size:clamp(44px,8vw,96px); margin:0; letter-spacing:.14em; font-weight:900; text-shadow:0 4px 24px rgba(0,0,0,.6); }
-  .sub { color:var(--dim); letter-spacing:.3em; font-size:13px; margin:6px 0 30px; }
-  .btn { background:var(--red); color:#fff; border:0; padding:14px 34px; font-size:16px; letter-spacing:.2em; font-weight:700; border-radius:2px; cursor:pointer; margin:6px; }
+  h2 { font-size:clamp(34px,6vw,64px); margin:0; letter-spacing:.12em; font-weight:900; }
+  .sub { color:var(--dim); letter-spacing:.3em; font-size:13px; margin:6px 0 28px; }
+  .btn { background:var(--red); color:#fff; border:0; padding:14px 34px; font-size:16px; letter-spacing:.2em; font-weight:700; border-radius:2px; cursor:pointer; margin:6px; font-family:inherit; }
   .btn:hover, .btn:focus { background:#e0503f; outline:none; }
   .btn.ghost { background:transparent; border:1px solid rgba(255,255,255,.35); }
-  .help { margin-top:26px; color:var(--dim); font-size:13px; line-height:1.8; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .help { margin-top:24px; color:var(--dim); font-size:13px; line-height:1.8; max-width:560px; }
   #load-bar { width:min(420px,70vw); height:8px; background:rgba(255,255,255,.15); margin-top:18px; }
   #load-fill { height:100%; width:0; background:var(--amber); transition:width .2s; }
   #load-txt { margin-top:10px; font-size:12px; letter-spacing:.15em; color:var(--dim); }
-  #up-list { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-top:18px; }
-  .up { width:210px; background:rgba(20,16,22,.9); border:1px solid rgba(255,255,255,.15); padding:18px; cursor:pointer; color:var(--ink); font:inherit; }
-  .up:hover { border-color:var(--amber); }
-  .up b { display:block; font-size:16px; letter-spacing:.08em; margin-bottom:8px; color:var(--amber); }
-  .up span { font-size:13px; color:var(--dim); }
+  #invite-row { display:flex; gap:8px; width:min(560px,90vw); margin-top:12px; }
+  #invite-link { flex:1; background:rgba(255,255,255,.08); color:var(--ink); border:1px solid rgba(255,255,255,.2); padding:12px; font-family:inherit; font-size:13px; border-radius:2px; user-select:text; -webkit-user-select:text; }
+  #lobby-status { margin-top:18px; color:var(--amber); letter-spacing:.12em; font-size:14px; min-height:20px; }
+  #shop-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; width:min(760px,94vw); margin-top:18px; }
+  .shop-item { background:rgba(20,16,22,.92); border:1px solid rgba(255,255,255,.15); padding:16px; cursor:pointer; color:var(--ink); font:inherit; text-align:left; }
+  .shop-item:hover:not(:disabled) { border-color:var(--amber); }
+  .shop-item:disabled { opacity:.4; cursor:default; }
+  .shop-item b { display:block; font-size:15px; letter-spacing:.06em; margin-bottom:6px; color:var(--amber); }
+  .shop-item span { display:block; font-size:13px; color:var(--dim); }
+  .shop-item em { display:block; font-style:normal; margin-top:10px; font-weight:700; color:#9fe39b; }
+  #shop-timer { font-size:22px; font-weight:800; margin-top:10px; letter-spacing:.1em; }
   #over-stats { color:var(--dim); margin:12px 0 4px; line-height:1.8; }
   #rotate { display:none; position:fixed; inset:0; background:#0d0a10; z-index:50; align-items:center; justify-content:center; font-size:15px; letter-spacing:.15em; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display:flex; } }
 
-  /* touch (landscape) */
+  /* touch (paysage) : pas de boutons slide / visée / overdrive */
   #touch { position:fixed; inset:0; pointer-events:none; display:none; }
   body.touch #touch { display:block; }
   #stick { position:absolute; left:6%; bottom:8%; width:150px; height:150px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.2); pointer-events:none; }
   #stick-knob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%; background:rgba(255,255,255,.35); }
-  .tb { position:absolute; pointer-events:auto; width:74px; height:74px; border-radius:50%; background:rgba(20,16,22,.6); border:2px solid rgba(255,255,255,.25); color:#fff; font:700 12px/1 inherit; letter-spacing:.06em; }
-  .tb.big { width:96px; height:96px; background:rgba(192,57,43,.55); }
-  #t-fire { right:5%; bottom:10%; }
-  #t-aim { right:calc(5% + 110px); bottom:8%; }
-  #t-jump { right:5%; bottom:calc(10% + 110px); }
-  #t-slide { right:calc(5% + 110px); bottom:calc(8% + 80px); }
-  #t-reload { right:calc(5% + 200px); bottom:8%; width:60px; height:60px; }
-  #t-swap { right:calc(5% + 200px); bottom:calc(8% + 70px); width:60px; height:60px; }
-  #t-od { left:50%; bottom:6%; transform:translateX(-50%); width:70px; height:70px; }
+  .tb { position:absolute; pointer-events:auto; width:74px; height:74px; border-radius:50%; background:rgba(20,16,22,.6); border:2px solid rgba(255,255,255,.25); color:#fff; font:700 12px/1 inherit; font-family:inherit; letter-spacing:.06em; }
+  .tb.big { width:104px; height:104px; background:rgba(192,57,43,.6); }
+  #t-fire { right:4%; bottom:8%; }
+  #t-jump { right:calc(4% + 120px); bottom:calc(8% + 30px); }
+  #t-reload { right:calc(4% + 14px); bottom:calc(8% + 130px); width:60px; height:60px; }
+  #t-swap { right:calc(4% + 110px); bottom:calc(8% + 120px); width:60px; height:60px; }
   #t-pause { right:12px; top:12px; width:52px; height:52px; font-size:11px; }
 </style>
 </head>
@@ -99,11 +96,11 @@
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
-  <div id="top-left" class="panel">
-    <div id="wave-lbl">WAVE 1 / 8</div>
-    <div id="score-lbl">SCORE 0</div>
-    <div id="rank-lbl">D</div>
+  <div id="top-center" class="panel">
+    <div id="score-big"><span id="sc-me">0</span><span class="sep">–</span><span id="sc-them">0</span></div>
+    <div id="round-lbl">ROUND 1 · FIRST TO 5 FRAGS · BEST OF 5</div>
   </div>
+  <div id="money" class="hidden">$0</div>
   <div id="bottom-left" class="panel">
     <div class="lbl"><span>HEALTH</span><span id="hp-val">100</span></div>
     <div class="bar"><div id="hp-fill"></div></div>
@@ -117,78 +114,101 @@
     <div id="ammo-main">30</div>
     <div id="ammo-res">/ 180</div>
   </div>
-  <div id="boss" class="hidden">
-    <div id="boss-name">EXO-SUIT COMMANDER</div>
-    <div id="boss-bar"><div id="boss-fill"></div></div>
-  </div>
   <div id="cross"></div>
   <div id="scope"></div>
   <div id="announce"></div>
 </div>
 <div id="vig"></div>
-<div id="flash"></div>
 <div id="floats"></div>
 
 <div id="touch">
   <div id="stick"><div id="stick-knob"></div></div>
   <button class="tb big" id="t-fire" data-act="fire">FIRE</button>
-  <button class="tb" id="t-aim" data-act="aim">AIM</button>
   <button class="tb" id="t-jump" data-act="jump">JUMP</button>
-  <button class="tb" id="t-slide" data-act="slide">SLIDE</button>
   <button class="tb" id="t-reload" data-act="reload">R</button>
   <button class="tb" id="t-swap" data-act="swap">Q</button>
-  <button class="tb" id="t-od" data-act="od">OD</button>
   <button class="tb" id="t-pause" data-act="pause">MENU</button>
 </div>
 
 <div id="ov-load" class="ov show">
   <div class="skyline"></div>
   <h1>CELLULE9</h1>
-  <div class="sub">CONTAINER PORT OVERRUN</div>
+  <div class="sub">CONTAINER PORT DUEL</div>
   <div id="load-bar"><div id="load-fill"></div></div>
   <div id="load-txt">LOADING PORT</div>
 </div>
 
 <div id="ov-title" class="ov">
   <h1>CELLULE9</h1>
-  <div class="sub">CONTAINER PORT OVERRUN</div>
+  <div class="sub">CONTAINER PORT DUEL · 1 VS 1</div>
   <div>
-    <button class="btn" id="btn-start">START</button>
+    <button class="btn" id="btn-invite">INVITER UN AMI</button>
   </div>
   <div class="help">
-    WASD move · Mouse look · LMB fire · RMB aim · Shift sprint · Space jump · Ctrl slide · C crouch<br>
-    1–5 / wheel weapons · Q last weapon · R reload · G grenade · V knife · F overdrive · Esc pause<br>
-    Gamepad and touch supported
+    Crée un lien d'invitation, envoie-le à ton ami, puis lancez le duel.<br>
+    Rounds jusqu'à 5 frags · match en 3 rounds gagnants · boutique entre les rounds.
   </div>
+</div>
+
+<div id="ov-join" class="ov">
+  <h1 style="font-size:64px">DUEL</h1>
+  <div class="sub">TON AMI T'A INVITÉ</div>
+  <div><button class="btn" id="btn-join-go">REJOINDRE</button></div>
+  <div id="join-status" style="margin-top:18px;color:var(--amber);letter-spacing:.12em;font-size:14px;min-height:20px"></div>
+  <div><button class="btn ghost" id="btn-join-back">RETOUR</button></div>
+</div>
+
+<div id="ov-lobby" class="ov">
+  <h1 style="font-size:52px">LOBBY</h1>
+  <div class="sub">ENVOIE CE LIEN À TON AMI</div>
+  <div id="invite-row">
+    <input id="invite-link" readonly>
+    <button class="btn" id="btn-copy" style="margin:0">COPIER</button>
+  </div>
+  <div id="lobby-status">En attente de ton ami…</div>
+  <div style="margin-top:20px">
+    <button class="btn hidden" id="btn-launch">LANCER LE DUEL</button>
+    <button class="btn ghost" id="btn-lobby-back">ANNULER</button>
+  </div>
+</div>
+
+<div id="ov-countdown" class="ov">
+  <h2 id="cd-num">3</h2>
 </div>
 
 <div id="ov-pause" class="ov">
   <h1 style="font-size:64px">PAUSED</h1>
-  <div class="sub">CLICK OR PRESS START TO RESUME</div>
+  <div class="sub">L'ADVERSAIRE NE S'ARRÊTE PAS</div>
   <div><button class="btn" id="btn-resume">RESUME</button></div>
+  <div><button class="btn ghost" id="btn-quit">QUITTER LE DUEL</button></div>
 </div>
 
-<div id="ov-upgrade" class="ov">
-  <h1 style="font-size:52px">WAVE CLEARED</h1>
-  <div class="sub">CHOOSE AN UPGRADE — THEY STACK</div>
-  <div id="up-list"></div>
+<div id="ov-shop" class="ov">
+  <h2>BOUTIQUE</h2>
+  <div class="sub" id="shop-sub">ROUND TERMINÉ · PRÉPARE LE SUIVANT</div>
+  <div id="shop-list"></div>
+  <div id="shop-timer"></div>
 </div>
 
 <div id="ov-over" class="ov">
-  <h1 style="font-size:72px">GAME OVER</h1>
+  <h1 id="over-title" style="font-size:72px">MATCH</h1>
   <div id="over-stats"></div>
-  <div><button class="btn" id="btn-retry">RETRY</button></div>
+  <div>
+    <button class="btn" id="btn-rematch">REVANCHE</button>
+    <button class="btn ghost" id="btn-over-menu">MENU</button>
+  </div>
 </div>
 
-<div id="ov-won" class="ov">
-  <h1 style="font-size:72px">PORT SECURED</h1>
-  <div id="won-stats" class="sub"></div>
-  <div><button class="btn" id="btn-again">PLAY AGAIN</button></div>
+<div id="ov-disc" class="ov">
+  <h1 style="font-size:56px">CONNEXION PERDUE</h1>
+  <div class="sub">L'ADVERSAIRE S'EST DÉCONNECTÉ</div>
+  <div><button class="btn" id="btn-disc-menu">MENU</button></div>
 </div>
 
 <div id="rotate">ROTATE TO LANDSCAPE</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
