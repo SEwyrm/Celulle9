@@ -56,44 +56,75 @@ const SHOP = [
 // ---------- réseau ----------
 let SOLO_ON = false;
 const NET = { peer: null, conn: null, host: false, ready: false, slot: 0, remoteSlot: 1, lastSend: 0 };
-function makeRoomId() { return 'c9-' + Math.random().toString(36).slice(2, 10); }
+// code court à 6 caractères, sans caractères ambigus (0/O, 1/I)
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function makeCode() {
+  let c = '';
+  for (let i = 0; i < 6; i++) c += CODE_CHARS[(Math.random() * CODE_CHARS.length) | 0];
+  return c;
+}
+function roomIdFromCode(code) { return 'c9-' + code; }
 function send(o) { if (NET.conn && NET.ready) { try { NET.conn.send(o); } catch (e) { /* ignore */ } } }
 
-function openLobbyHost() {
+function openLobbyHost(attempt) {
+  attempt = attempt || 0;
   if (typeof Peer === 'undefined') { alert('Multijoueur indisponible (PeerJS non chargé).'); return; }
   teardownNet();
-  const id = makeRoomId();
+  const code = makeCode();
   NET.host = true; NET.slot = 0; NET.remoteSlot = 1;
-  hideAllOv();
+  NET.code = code;
   $('invite-link').value = '';
+  $('lobby-code').textContent = code;
   $('lobby-status').textContent = 'Connexion au serveur de partie…';
   $('btn-launch').classList.add('hidden');
+  hideAllOv();
   showOv('ov-lobby');
-  NET.peer = new Peer(id);
+  NET.peer = new Peer(roomIdFromCode(code));
   NET.peer.on('open', () => {
-    $('invite-link').value = location.href.split('?')[0] + '?room=' + id;
+    $('invite-link').value = location.href.split('?')[0] + '?room=' + roomIdFromCode(code);
     $('lobby-status').textContent = 'En attente de ton ami…';
   });
   NET.peer.on('connection', (c) => {
     if (NET.conn) { c.close(); return; }
     attachConn(c);
   });
-  NET.peer.on('error', (e) => { $('lobby-status').textContent = 'Erreur réseau : ' + e.type; });
+  NET.peer.on('error', (e) => {
+    if (e.type === 'unavailable-id' && attempt < 5) {   // code déjà pris : on en tire un autre
+      teardownNet();
+      openLobbyHost(attempt + 1);
+      return;
+    }
+    $('lobby-status').textContent = 'Erreur réseau : ' + e.type;
+  });
 }
 
-function joinLobby(id) {
-  if (typeof Peer === 'undefined') { $('join-status').textContent = 'Multijoueur indisponible.'; return; }
+function joinByCode() {
+  const code = $('code-input').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 6) { $('code-status').textContent = 'Le code fait 6 caractères.'; return; }
+  $('code-status').textContent = '';
+  SFX.init();
+  joinLobby(roomIdFromCode(code), true);
+}
+
+function joinLobby(id, fromCode) {
+  NET.fromCode = !!fromCode;
+  if (typeof Peer === 'undefined') { (fromCode ? $('code-status') : $('join-status')).textContent = 'Multijoueur indisponible.'; return; }
   teardownNet();
   NET.host = false; NET.slot = 1; NET.remoteSlot = 0;
   hideAllOv();
-  showOv('ov-join');
-  $('join-status').textContent = 'Connexion à l’hôte…';
+  if (fromCode) { showOv('ov-code'); $('code-status').textContent = 'Connexion à l’hôte…'; }
+  else { showOv('ov-join'); $('join-status').textContent = 'Connexion à l’hôte…'; }
   NET.peer = new Peer();
   NET.peer.on('open', () => {
     const c = NET.peer.connect(id, { reliable: true });
     attachConn(c);
   });
-  NET.peer.on('error', (e) => { $('join-status').textContent = 'Erreur réseau : ' + e.type; });
+  NET.peer.on('error', (e) => {
+    const msg = e.type === 'peer-unavailable' ? 'Code introuvable ou ami hors ligne.' : 'Erreur réseau : ' + e.type;
+    if (NET.fromCode) { showOv('ov-code'); $('code-status').textContent = msg; }
+    else { showOv('ov-join'); $('join-status').textContent = msg; }
+    teardownNet();
+  });
 }
 
 function attachConn(c) {
@@ -104,6 +135,8 @@ function attachConn(c) {
       $('lobby-status').textContent = 'Ami connecté — tu peux lancer';
       $('btn-launch').classList.remove('hidden');
     } else {
+      hideAllOv();
+      showOv('ov-join');
       $('join-status').textContent = 'Connecté. En attente que l’hôte lance le duel…';
     }
   };
@@ -1233,7 +1266,7 @@ function updateShopTimer() {
 function showOv(id) { $(id).classList.add('show'); }
 function hideOv(id) { $(id).classList.remove('show'); }
 function hideAllOv() {
-  ['ov-title', 'ov-multi', 'ov-join', 'ov-lobby', 'ov-countdown', 'ov-pause', 'ov-shop', 'ov-over', 'ov-disc'].forEach(hideOv);
+  ['ov-title', 'ov-multi', 'ov-code', 'ov-join', 'ov-lobby', 'ov-countdown', 'ov-pause', 'ov-shop', 'ov-over', 'ov-disc'].forEach(hideOv);
 }
 
 function pauseGame() {
@@ -1560,6 +1593,11 @@ document.querySelectorAll('[data-act]').forEach((b) => {
 $('btn-solo').onclick = () => startSolo();
 $('btn-multi').onclick = () => { SFX.init(); hideAllOv(); showOv('ov-multi'); };
 $('btn-multi-back').onclick = () => { hideAllOv(); showOv('ov-title'); };
+$('btn-code-open').onclick = () => { hideAllOv(); showOv('ov-code'); $('code-status').textContent = ''; setTimeout(() => $('code-input').focus(), 50); };
+$('btn-code-back').onclick = () => { hideAllOv(); showOv('ov-multi'); };
+$('btn-code-go').onclick = () => joinByCode();
+$('code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinByCode(); });
+$('code-input').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
 $('btn-invite').onclick = () => { SFX.init(); openLobbyHost(); };
 $('btn-copy').onclick = () => {
   const el = $('invite-link');

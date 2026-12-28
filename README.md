@@ -13,8 +13,8 @@ Le multijoueur passe par le serveur de signalisation PeerJS (`0.peerjs.com`) : i
 ## Jouer
 
 Mode multi :
-1. **MODE MULTI** puis **INVITER UN AMI** crée un salon et affiche un lien à copier.
-2. Ton ami ouvre le lien, clique sur **REJOINDRE**.
+1. **MODE MULTI** puis **INVITER UN AMI** crée un salon. Il affiche un **code à 6 caractères** et un lien à copier.
+2. Ton ami ouvre le lien et clique sur **REJOINDRE**, ou choisit **REJOINDRE AVEC UN CODE** et tape le code.
 3. Quand il est connecté, l'hôte clique sur **LANCER LE DUEL** (compte à rebours de 3 s).
 
 ## Règles

@@ -65,6 +65,9 @@
   #load-txt { margin-top:10px; font-size:12px; letter-spacing:.15em; color:var(--dim); }
   #invite-row { display:flex; gap:8px; width:min(560px,90vw); margin-top:12px; }
   #invite-link { flex:1; background:rgba(255,255,255,.08); color:var(--ink); border:1px solid rgba(255,255,255,.2); padding:12px; font-family:inherit; font-size:13px; border-radius:2px; user-select:text; -webkit-user-select:text; }
+  #lobby-code { font-size:46px; font-weight:900; letter-spacing:.28em; margin:6px 0 14px; padding-left:.28em; font-variant-numeric:tabular-nums; }
+  #code-input { font-family:inherit; font-size:30px; font-weight:800; letter-spacing:.3em; text-align:center; text-transform:uppercase; padding:12px 16px; width:min(320px,80vw); background:rgba(255,255,255,.08); color:var(--ink); border:1px solid rgba(255,255,255,.25); border-radius:2px; margin-bottom:12px; }
+  #code-input:focus { outline:none; border-color:var(--amber); }
   #lobby-status { margin-top:18px; color:var(--amber); letter-spacing:.12em; font-size:14px; min-height:20px; }
   #shop-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; width:min(760px,94vw); margin-top:18px; }
   .shop-item { background:rgba(20,16,22,.92); border:1px solid rgba(255,255,255,.15); padding:16px; cursor:pointer; color:var(--ink); font:inherit; text-align:left; }
@@ -175,8 +178,18 @@
   <h1 style="font-size:60px">MODE MULTI</h1>
   <div class="sub">1 CONTRE 1 AVEC UN AMI</div>
   <div><button class="btn" id="btn-invite">INVITER UN AMI</button></div>
-  <div class="help">Crée un lien, envoie-le à ton ami. Il l'ouvre et clique sur REJOINDRE.</div>
+  <div><button class="btn ghost" id="btn-code-open">REJOINDRE AVEC UN CODE</button></div>
+  <div class="help">Crée un lien ou un code, envoie-le à ton ami. Il ouvre le lien, ou tape le code.</div>
   <div><button class="btn ghost" id="btn-multi-back">RETOUR</button></div>
+</div>
+
+<div id="ov-code" class="ov">
+  <h1 style="font-size:56px">REJOINDRE</h1>
+  <div class="sub">TAPE LE CODE DE TON AMI</div>
+  <input id="code-input" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <div><button class="btn" id="btn-code-go">REJOINDRE</button></div>
+  <div id="code-status" style="margin-top:16px;color:var(--amber);letter-spacing:.12em;font-size:14px;min-height:20px"></div>
+  <div><button class="btn ghost" id="btn-code-back">RETOUR</button></div>
 </div>
 
 <div id="ov-join" class="ov">
@@ -191,6 +204,7 @@
   <h1 style="font-size:52px">LOBBY</h1>
   <div class="sub">ENVOIE CE LIEN À TON AMI</div>
   <div id="invite-row">
+    <div id="lobby-code" aria-label="Code de la partie"></div>
     <input id="invite-link" readonly>
     <button class="btn" id="btn-copy" style="margin:0">COPIER</button>
   </div>
