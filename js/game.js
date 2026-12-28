@@ -54,6 +54,7 @@ const SHOP = [
 ];
 
 // ---------- réseau ----------
+let SOLO_ON = false;
 const NET = { peer: null, conn: null, host: false, ready: false, slot: 0, remoteSlot: 1, lastSend: 0 };
 function makeRoomId() { return 'c9-' + Math.random().toString(36).slice(2, 10); }
 function send(o) { if (NET.conn && NET.ready) { try { NET.conn.send(o); } catch (e) { /* ignore */ } } }
@@ -306,6 +307,7 @@ function updateScoreHUD() {
   if (!G.score) return;
   $('sc-me').textContent = G.score[NET.slot] || 0;
   $('sc-them').textContent = G.score[NET.remoteSlot] || 0;
+  if (SOLO_ON) { $('round-lbl').textContent = `ENTRAÎNEMENT · KILLS – MORTS`; $('money').classList.add('hidden'); $('sc-me').textContent = G.score[0] || 0; $('sc-them').textContent = G.score[1] || 0; return; }
   $('round-lbl').textContent = `ROUND ${G.round || 1} · ${ROUND_GOAL} FRAGS · MEILLEUR SUR ${ROUNDS_TO_WIN * 2 - 1} · ROUNDS ${G.rw ? G.rw[NET.slot] : 0} – ${G.rw ? G.rw[NET.remoteSlot] : 0}`;
   $('money').textContent = '$' + P.money;
   $('money').classList.remove('hidden');
@@ -512,7 +514,7 @@ function buildWeaponMeshes() {
 // ---------- adversaire (opérateur humain, même modèle pour les deux joueurs) ----------
 const remoteGroup = new THREE.Group();
 scene.add(remoteGroup);
-const REMOTE = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: false, alive: false, w: 'rifle', tx: 0, tz: 0, seen: false, g: null };
+const REMOTE = { x: 0, y: 0, z: 0, ty: 0, tx: 0, tz: 0, yaw: 0, pitch: 0, crouch: false, alive: false, w: 'rifle', seen: false, g: null, hp: 100, cd: 0, respawnT: 0 };
 
 function buildOperator() {
   const g = new THREE.Group();
@@ -679,7 +681,80 @@ function applyShotHit(h, base) {
 }
 
 function sendHit(dmg) {
+  if (SOLO_ON) { botHit(dmg); return; }
   send({ t: 'hit', dmg: Math.round(dmg * 10) / 10 });
+}
+
+// ---------- mode solo : adversaire local d'entraînement ----------
+function botRespawn() {
+  let best = null, bestD = -1;
+  for (let i = 0; i < 16; i++) {
+    const x = rnd(-ARENA + 8, ARENA - 8), z = rnd(-ARENA + 8, ARENA - 8);
+    if (colliderBlocked(x, z, 1.5)) continue;
+    const d = Math.hypot(x - P.x, z - P.z);
+    if (d > bestD) { bestD = d; best = { x, z }; }
+  }
+  if (!best) best = { x: 0, z: 0 };
+  REMOTE.tx = REMOTE.x = best.x;
+  REMOTE.tz = REMOTE.z = best.z;
+  REMOTE.ty = REMOTE.y = 0;
+  REMOTE.hp = 100; REMOTE.cd = 1.0; REMOTE.respawnT = 0;
+  REMOTE.alive = true; REMOTE.seen = true;
+}
+function botHit(dmg) {
+  if (!REMOTE.alive) return;
+  REMOTE.hp -= dmg;
+  if (REMOTE.hp <= 0) {
+    REMOTE.alive = false;
+    REMOTE.respawnT = 2.0;
+    G.score[NET.slot]++;
+    SFX.play('kill');
+    banner('ÉLIMINÉ');
+    updateScoreHUD();
+  }
+}
+function botUpdate(dt) {
+  if (!REMOTE.alive) {
+    REMOTE.respawnT -= dt;
+    if (REMOTE.respawnT <= 0) botRespawn();
+    return;
+  }
+  const dx = P.x - REMOTE.tx, dz = P.z - REMOTE.tz;
+  const d = Math.hypot(dx, dz) || 1;
+  S.botT = (S.botT || 0) + dt;
+  const px = -dz / d, pz = dx / d;                 // perpendiculaire : strafe
+  const side = Math.sin(S.botT * 1.3) * 0.9;
+  const mv = d > 13 ? 1 : d < 8 ? -0.6 : 0;        // approche ou recule pour garder la distance
+  const nx = REMOTE.tx + (dx / d * mv + px * side) * 3.2 * dt;
+  const nz = REMOTE.tz + (dz / d * mv + pz * side) * 3.2 * dt;
+  if (!colliderBlocked(nx, nz, 0.5)) { REMOTE.tx = clamp(nx, -ARENA + 2, ARENA - 2); REMOTE.tz = clamp(nz, -ARENA + 2, ARENA - 2); }
+  REMOTE.yaw = Math.atan2(-dx, -dz);
+  REMOTE.crouch = false;
+  REMOTE.w = 'rifle';
+  REMOTE.cd -= dt;
+  if (REMOTE.cd <= 0 && P.alive && d < 34) {
+    REMOTE.cd = 1.1 + Math.random() * 0.5;
+    tracer(REMOTE.tx, 1.4, REMOTE.tz, P.x, P.y + P.eye * 0.7, P.z, 0xff9a60, 0.08);
+    SFX.play('rifle');
+    if (Math.random() < clamp(0.7 - d / 60, 0.3, 0.7)) hurtPlayer(9);
+  }
+}
+function startSolo() {
+  SFX.init();
+  teardownNet();
+  SOLO_ON = true;
+  NET.slot = 0; NET.remoteSlot = 1;
+  G.round = 1; G.rw = [0, 0]; G.score = [0, 0]; G.winner = -1; G.endsAt = 0;
+  resetMatchLocal();
+  resetAmmo();
+  botRespawn();
+  newRoundLocal();
+  G.phase = 'play';
+  hideAllOv();
+  $('hud').classList.remove('hidden');
+  updateScoreHUD();
+  banner('ENTRAÎNEMENT');
+  requestLock();
 }
 
 // ---------- joueur ----------
@@ -759,6 +834,7 @@ function localDeath() {
   SFX.play('kill');
   banner('ELIMINATED');
   P.respawnT = RESPAWN_DELAY;
+  if (SOLO_ON) { G.score[NET.remoteSlot]++; updateScoreHUD(); return; }
   if (NET.host) hostKill(NET.remoteSlot);
   else send({ t: 'died' });
 }
@@ -783,7 +859,7 @@ function hurtPlayer(d) {
 const input = { fwd: 0, side: 0, sprint: false, crouch: false };
 const keys = {};
 let touchMoveX = 0, touchMoveY = 0, touchSprint = false;
-let mouseFire = false, mouseAim = false, padFire = false, padAim = false, touchFire = false;
+let mouseFire = false, mouseAim = false, padFire = false, padAim = false, touchFire = false, touchFireUntil = 0;
 let padPrev = {};
 function pollPad() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -1087,7 +1163,7 @@ function updateShopTimer() {
 function showOv(id) { $(id).classList.add('show'); }
 function hideOv(id) { $(id).classList.remove('show'); }
 function hideAllOv() {
-  ['ov-title', 'ov-join', 'ov-lobby', 'ov-countdown', 'ov-pause', 'ov-shop', 'ov-over', 'ov-disc'].forEach(hideOv);
+  ['ov-title', 'ov-multi', 'ov-join', 'ov-lobby', 'ov-countdown', 'ov-pause', 'ov-shop', 'ov-over', 'ov-disc'].forEach(hideOv);
 }
 
 function pauseGame() {
@@ -1117,6 +1193,7 @@ function requestLock() {
 }
 
 function quitToMenu() {
+  SOLO_ON = false;
   teardownNet();
   G.phase = 'off';
   G.score = [0, 0]; G.rw = [0, 0]; G.round = 0;
@@ -1217,10 +1294,12 @@ function update(dt) {
   readInput(dt);
   updatePlayer(dt);
   updateTimers(dt);
-  const firing = (mouseFire || padFire || touchFire) && P.alive && G.phase === 'play';
+  const tapping = performance.now() / 1000 < touchFireUntil;   // un tap court tire quand même
+  const firing = (mouseFire || padFire || touchFire || tapping) && P.alive && G.phase === 'play';
   if (firing) {
     if (WEAPONS[cur].auto || !firePressed) { fireCurrent(); firePressed = true; }
   } else firePressed = false;
+  if (SOLO_ON) botUpdate(dt);
   updateProjectiles(dt);
   updateEffects(dt);
   updateRemoteVisual(dt);
@@ -1393,7 +1472,7 @@ document.querySelectorAll('[data-act]').forEach((b) => {
   const down = (ev) => {
     ev.preventDefault();
     enableTouch();
-    if (act === 'fire') touchFire = true;
+    if (act === 'fire') { touchFire = true; touchFireUntil = performance.now() / 1000 + 0.1; }
     else if (act === 'jump') doJump();
     else if (act === 'reload') doReload();
     else if (act === 'swap') doSwap('last');
@@ -1407,6 +1486,9 @@ document.querySelectorAll('[data-act]').forEach((b) => {
 });
 
 // ---------- boutons des menus ----------
+$('btn-solo').onclick = () => startSolo();
+$('btn-multi').onclick = () => { SFX.init(); hideAllOv(); showOv('ov-multi'); };
+$('btn-multi-back').onclick = () => { hideAllOv(); showOv('ov-title'); };
 $('btn-invite').onclick = () => { SFX.init(); openLobbyHost(); };
 $('btn-copy').onclick = () => {
   const el = $('invite-link');
@@ -1416,7 +1498,7 @@ $('btn-copy').onclick = () => {
   setTimeout(() => { $('btn-copy').textContent = 'COPIER'; }, 1500);
 };
 $('btn-launch').onclick = () => { if (NET.host) hostStartLaunch(); };
-$('btn-lobby-back').onclick = () => quitToMenu();
+$('btn-lobby-back').onclick = () => { teardownNet(); hideAllOv(); showOv('ov-multi'); };
 $('btn-join-go').onclick = () => { SFX.init(); joinLobby(joinRoomId); };
 $('btn-join-back').onclick = () => quitToMenu();
 $('btn-resume').onclick = () => resumeGame();
@@ -1562,6 +1644,7 @@ function loadStep() {
   setTimeout(loadStep, 120);
 }
 
+if (window.matchMedia && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)) enableTouch();
 resetAmmo();
 P.bought = {};
 loadStep();

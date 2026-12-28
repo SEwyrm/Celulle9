@@ -1,7 +1,9 @@
 # CELLULE9 — Container Port Duel
 
 Duel 1 contre 1 jouable dans le navigateur (three.js r128 + PeerJS, sans build).
-Pas de mode solo : on invite un ami avec un lien.
+
+- **MODE SOLO** : s'entraîner contre un adversaire local qui se déplace et tire. Kills et morts affichés. Pas de réseau.
+- **MODE MULTI** : inviter un ami avec un lien (1 contre 1).
 
 ## Lancer
 
@@ -10,7 +12,8 @@ Le multijoueur passe par le serveur de signalisation PeerJS (`0.peerjs.com`) : i
 
 ## Jouer
 
-1. **INVITER UN AMI** crée un salon et affiche un lien à copier.
+Mode multi :
+1. **MODE MULTI** puis **INVITER UN AMI** crée un salon et affiche un lien à copier.
 2. Ton ami ouvre le lien, clique sur **REJOINDRE**.
 3. Quand il est connecté, l'hôte clique sur **LANCER LE DUEL** (compte à rebours de 3 s).
 
@@ -41,4 +44,5 @@ Le multijoueur passe par le serveur de signalisation PeerJS (`0.peerjs.com`) : i
 - Les projectiles (roquettes, grenades) ne sont visibles que chez celui qui tire ; l'adversaire voit l'explosion.
 - Les modèles sont des primitives géométriques. Aucun modèle 3D généré ni piste audio n'est intégré ; la musique est synthétisée.
 - Pause locale : elle ne suspend pas l'adversaire, et les événements de phase reçus pendant la pause sont appliqués à la reprise.
-- Pas testé avec un vrai second joueur en réseau ; le test de fumée n'a pu valider que le chargement et le lobby.
+- Pas testé avec un vrai second joueur en réseau : la sandbox ne joint pas le serveur PeerJS. Le mode solo, le lobby et le tactile (émulation mobile) ont été testés.
+- Le tir tactile se fait en maintenant FIRE ; un tap court tire une balle.

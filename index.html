@@ -78,12 +78,27 @@
   #rotate { display:none; position:fixed; inset:0; background:#0d0a10; z-index:50; align-items:center; justify-content:center; font-size:15px; letter-spacing:.15em; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display:flex; } }
 
+  /* HUD déplacé en haut sur mobile pour laisser le bas aux commandes */
+  body.touch #top-center { top:8px; }
+  body.touch #bottom-left { top:82px; bottom:auto; left:12px; width:230px; }
+  body.touch #bottom-right { top:82px; bottom:auto; right:12px; min-width:150px; }
+  body.touch #money { right:76px; top:14px; }
+  body.touch .od-row { display:none; }
+  body.touch #ammo-main { font-size:34px; }
+  body.touch #top-center { min-width:200px; }
+
   /* touch (paysage) : pas de boutons slide / visée / overdrive */
   #touch { position:fixed; inset:0; pointer-events:none; display:none; }
   body.touch #touch { display:block; }
   #stick { position:absolute; left:6%; bottom:8%; width:150px; height:150px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.2); pointer-events:none; }
   #stick-knob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%; background:rgba(255,255,255,.35); }
-  .tb { position:absolute; pointer-events:auto; width:74px; height:74px; border-radius:50%; background:rgba(20,16,22,.6); border:2px solid rgba(255,255,255,.25); color:#fff; font:700 12px/1 inherit; font-family:inherit; letter-spacing:.06em; }
+  .tb { position:absolute; pointer-events:auto; width:74px; height:74px; border-radius:50%; background:rgba(20,16,22,.6); border:2px solid rgba(255,255,255,.25); color:#fff; font-family:inherit; font-size:12px; font-weight:700; letter-spacing:.06em; -webkit-tap-highlight-color:transparent; touch-action:none; }
+  .tb:active { background:rgba(255,255,255,.25); }
+  .modes { display:flex; gap:18px; flex-wrap:wrap; justify-content:center; margin-top:8px; }
+  .mode { width:250px; padding:22px 18px; background:rgba(20,16,22,.9); border:1px solid rgba(255,255,255,.15); color:var(--ink); font-family:inherit; cursor:pointer; text-align:left; }
+  .mode:hover, .mode:focus { border-color:var(--amber); outline:none; }
+  .mode b { display:block; font-size:18px; letter-spacing:.12em; margin-bottom:8px; color:var(--amber); }
+  .mode span { display:block; font-size:13px; color:var(--dim); line-height:1.5; }
   .tb.big { width:104px; height:104px; background:rgba(192,57,43,.6); }
   #t-fire { right:4%; bottom:8%; }
   #t-jump { right:calc(4% + 120px); bottom:calc(8% + 30px); }
@@ -106,8 +121,10 @@
     <div class="bar"><div id="hp-fill"></div></div>
     <div class="lbl"><span>ARMOR</span><span id="ar-val">150</span></div>
     <div class="bar"><div id="ar-fill"></div></div>
-    <div class="lbl"><span>OVERDRIVE [F]</span><span id="od-txt">CHARGING</span></div>
-    <div class="bar"><div id="od-fill"></div></div>
+    <div class="od-row">
+      <div class="lbl"><span>OVERDRIVE [F]</span><span id="od-txt">CHARGING</span></div>
+      <div class="bar"><div id="od-fill"></div></div>
+    </div>
   </div>
   <div id="bottom-right" class="panel">
     <div id="wpn-name">ASSAULT RIFLE</div>
@@ -141,13 +158,18 @@
 <div id="ov-title" class="ov">
   <h1>CELLULE9</h1>
   <div class="sub">CONTAINER PORT DUEL · 1 VS 1</div>
-  <div>
-    <button class="btn" id="btn-invite">INVITER UN AMI</button>
+  <div class="modes">
+    <button class="mode" id="btn-solo"><b>MODE SOLO</b><span>S'entraîner contre un adversaire qui te tire dessus. Kills et morts affichés.</span></button>
+    <button class="mode" id="btn-multi"><b>MODE MULTI</b><span>Inviter un ami avec un lien. Rounds jusqu'à 5 frags, match en 3 rounds gagnants, boutique entre les rounds.</span></button>
   </div>
-  <div class="help">
-    Crée un lien d'invitation, envoie-le à ton ami, puis lancez le duel.<br>
-    Rounds jusqu'à 5 frags · match en 3 rounds gagnants · boutique entre les rounds.
-  </div>
+</div>
+
+<div id="ov-multi" class="ov">
+  <h1 style="font-size:60px">MODE MULTI</h1>
+  <div class="sub">1 CONTRE 1 AVEC UN AMI</div>
+  <div><button class="btn" id="btn-invite">INVITER UN AMI</button></div>
+  <div class="help">Crée un lien, envoie-le à ton ami. Il l'ouvre et clique sur REJOINDRE.</div>
+  <div><button class="btn ghost" id="btn-multi-back">RETOUR</button></div>
 </div>
 
 <div id="ov-join" class="ov">
