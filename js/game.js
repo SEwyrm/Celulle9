@@ -33,7 +33,7 @@ const RESPAWN_DELAY = 0.8;     // réapparition rapide
 const INVULN_AFTER_SPAWN = 1.0;
 const KILL_MONEY = 300;
 const KILL_OD = 40;
-const NET_RATE = 1 / 15;       // envoi de l'état 15 fois par seconde
+const NET_RATE = 1 / 30;       // envoi de l'état 30 fois par seconde
 
 const WEAPONS = {
   smg:     { name: 'SUBMACHINE GUN', dmg: 17, rate: 0.075, mag: 30, res: 150, reload: 1.7, auto: true, spread: 0.02 },
@@ -223,7 +223,7 @@ function hostStartRound() {
   G.round++;
   G.score = [0, 0];
   G.endsAt = 0;
-  broadcastPhase({ phase: 'play', chests: makeChests(14) });
+  broadcastPhase({ phase: 'play', chests: makeChests(6) });
 }
 function hostKill(killerSlot) {
   if (!NET.host || G.phase !== 'play') return;
@@ -250,7 +250,7 @@ function hostTick() {
   if (nowS() < G.endsAt) return;
   if (G.phase === 'countdown') {
     G.round = 1; G.rw = [0, 0]; G.score = [0, 0]; G.endsAt = 0;
-    broadcastPhase({ phase: 'play', chests: makeChests(14) });
+    broadcastPhase({ phase: 'play', chests: makeChests(6) });
   } else if (G.phase === 'shop') {
     hostStartRound();
   }
@@ -324,6 +324,7 @@ function startCountdown() {
 }
 
 function resetMatchLocal() {
+  P.maxHp = NET.slot === 1 ? 160 : 100;   // l'invité commence avec plus de vie
   P.money = 0;
   P.bought = {};
   P.upg = { magMul: 1, dmgMul: 1, reloadMul: 1 };
@@ -341,8 +342,12 @@ function newRoundLocal() {
   respawnLocal();
 }
 
+let lastScoreKey = '';
 function updateScoreHUD() {
   if (!G.score) return;
+  const key = [G.score, G.round, G.rw, SOLO_ON, P.money].join('|');
+  if (key === lastScoreKey) return;
+  lastScoreKey = key;
   $('sc-me').textContent = G.score[NET.slot] || 0;
   $('sc-them').textContent = G.score[NET.remoteSlot] || 0;
   if (SOLO_ON) { $('round-lbl').textContent = `ENTRAÎNEMENT · KILLS – MORTS`; $('money').classList.add('hidden'); $('sc-me').textContent = G.score[0] || 0; $('sc-them').textContent = G.score[1] || 0; return; }
@@ -354,7 +359,8 @@ function updateScoreHUD() {
 // ---------- three.js ----------
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
+renderer.setPixelRatio(IS_TOUCH ? 1.2 : Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -379,7 +385,7 @@ resize();
 
 const sun = new THREE.DirectionalLight(0xffa868, 2.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(IS_TOUCH ? 1024 : 2048, IS_TOUCH ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 260 });
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
@@ -432,8 +438,22 @@ function addBox(w, h, d, color, x, y, z, opt) {
   m.receiveShadow = true;
   scene.add(m);
   if (opt.world !== false) worldMeshes.push(m);
-  if (opt.collide) colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top: opt.top !== undefined ? opt.top : y + h / 2 });
+  if (opt.collide) colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top: opt.top !== undefined ? opt.top : y + h / 2, bullet: opt.bullet !== false });
   return m;
+}
+
+// fenêtre : appui et linteau visibles, vitre transparente qui laisse passer les balles,
+// mais le passage reste bloqué (collision) : on peut tirer à travers, pas traverser
+function buildWindow(x0, x1, z0, z1, h) {
+  const SILL = 1.0, LINTEL = 2.2;
+  const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  colliders.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, top: h, bullet: false });
+  addBox(w, SILL, d, 0xcbb68f, cx, SILL / 2, cz, { rough: 0.85, metal: 0.05 });
+  addBox(w, h - LINTEL, d, 0xcbb68f, cx, LINTEL + (h - LINTEL) / 2, cz, { rough: 0.85, metal: 0.05 });
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(w * 0.3, LINTEL - SILL, d),
+    new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.6 }));
+  glass.position.set(cx, (SILL + LINTEL) / 2, cz);
+  scene.add(glass);
 }
 
 function buildWorld() {
@@ -442,7 +462,8 @@ function buildWorld() {
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  for (const [x0, x1, z0, z1, h] of WALLS) {
+  for (const [x0, x1, z0, z1, h, kind] of WALLS) {
+    if (kind === 'win') { buildWindow(x0, x1, z0, z1, h); continue; }
     const crate = h <= 1.2;
     addBox(x1 - x0, h, z1 - z0, crate ? 0x8a6a40 : 0xcbb68f, (x0 + x1) / 2, h / 2, (z0 + z1) / 2,
       { collide: true, top: h, rough: 0.85, metal: 0.05 });
@@ -455,11 +476,11 @@ const WALLS = [
   // contour
   [-62, -60, -62, 62, 6], [60, 62, -62, 62, 6], [-62, 62, -62, -60, 6], [-62, 62, 60, 62, 6],
   // mid (couloir central) : ouvertures vers A (z -52..-40), vers B (z -22..-10)
-  [-8.5, -7.5, -60, -22, 4], [-8.5, -7.5, -10, 20, 4],
-  [7.5, 8.5, -60, -50, 4], [7.5, 8.5, -42, -22, 4], [7.5, 8.5, -4, 20, 4],
+  [-8.5, -7.5, -60, -22, 4], [-8.5, -7.5, -10, 20, 4, 'win'],
+  [7.5, 8.5, -60, -50, 4], [7.5, 8.5, -42, -22, 4], [7.5, 8.5, -4, 20, 4, 'win'],
   // site A (nord-est)
   [11.5, 12.5, -60, -52, 4], [11.5, 12.5, -40, -30, 4],
-  [12, 22, -30.5, -29.5, 4], [30, 46, -30.5, -29.5, 4],
+  [12, 22, -30.5, -29.5, 4], [30, 46, -30.5, -29.5, 4, 'win'],
   [45.5, 46.5, -60, -40, 4],
   [18, 22, -54, -50, 1.2], [30, 34, -44, -40, 1.2], [38, 42, -56, -52, 1.2], [16, 19, -38, -35, 1.2],
   // palais (bloc central)
@@ -467,13 +488,13 @@ const WALLS = [
   // zone fenêtre / mid-est
   [14, 18, -6, -2, 1.2], [24, 28, 4, 8, 1.2], [14, 18, 10, 14, 1.2], [26, 30, -14, -10, 1.2],
   // zone CT (est)
-  [35.5, 36.5, -26, -14, 4], [35.5, 36.5, -6, 6, 4], [36, 58, -26.5, -25.5, 4],
+  [35.5, 36.5, -26, -14, 4, 'win'], [35.5, 36.5, -6, 6, 4], [36, 58, -26.5, -25.5, 4],
   [44, 48, -8, -4, 1.2], [52, 56, -18, -14, 1.2],
   // site B (ouest) : ouvertures nord (boutique) et sud (appartements)
   [-50, -50.5 + 0.5, -30.5, -22.5, 4],
   [-50, -26, -30.5, -29.5, 4], [-20, -12, -30.5, -29.5, 4],
   [-50, -40, 9.5, 10.5, 4], [-30, -12, 9.5, 10.5, 4],
-  [-12.5, -11.5, -30, -22, 4], [-12.5, -11.5, -10, 10, 4],
+  [-12.5, -11.5, -30, -22, 4], [-12.5, -11.5, -10, 10, 4, 'win'],
   [-38, -34, -6, -2, 1.2], [-26, -22, -14, -10, 1.2], [-44, -41, -22, -19, 1.2],
   // boutique au nord du site B
   [-32, -16, -48, -34, 4],
@@ -629,7 +650,7 @@ function updateRemote(m) {
 }
 function updateRemoteVisual(dt) {
   if (!REMOTE.g) return;
-  const k = Math.min(1, dt * 14);
+  const k = Math.min(1, dt * 20);
   REMOTE.x += (REMOTE.tx - REMOTE.x) * k;
   REMOTE.z += (REMOTE.tz - REMOTE.z) * k;
   REMOTE.y += ((REMOTE.ty || 0) - REMOTE.y) * k;
@@ -779,6 +800,18 @@ function botHit(dmg) {
     updateScoreHUD();
   }
 }
+// ligne de vue : vrai si aucun mur plein ne coupe le segment (les fenêtres laissent passer)
+function losClear(ax, az, bx, bz) {
+  const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5));
+  for (let i = 1; i < n; i++) {
+    const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+    for (const c of colliders) {
+      if (c.bullet && c.top > 1.3 && x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ) return false;
+    }
+  }
+  return true;
+}
+
 function botUpdate(dt) {
   if (!REMOTE.alive) {
     REMOTE.respawnT -= dt;
@@ -798,7 +831,7 @@ function botUpdate(dt) {
   REMOTE.crouch = false;
   REMOTE.w = 'rifle';
   REMOTE.cd -= dt;
-  if (REMOTE.cd <= 0 && P.alive && d < 34) {
+  if (REMOTE.cd <= 0 && P.alive && d < 34 && losClear(REMOTE.tx, REMOTE.tz, P.x, P.z)) {
     REMOTE.cd = 1.1 + Math.random() * 0.5;
     tracer(REMOTE.tx, 1.4, REMOTE.tz, P.x, P.y + P.eye * 0.7, P.z, 0xff9a60, 0.08);
     SFX.play('rifle');
@@ -815,7 +848,7 @@ function startSolo() {
   resetAmmo();
   botRespawn();
   newRoundLocal();
-  spawnChests(makeChests(14));
+  spawnChests(makeChests(6));
   G.phase = 'play';
   hideAllOv();
   $('hud').classList.remove('hidden');
@@ -1383,8 +1416,8 @@ function onMouseMove(e) {
   if (document.pointerLockElement !== canvas) return;
   if (G.phase !== 'play') return;
   const sens = P.aimT > 0.5 ? 0.5 : 1;
-  P.yaw -= e.movementX * 0.0022 * sens;
-  P.pitch = clamp(P.pitch - e.movementY * 0.0022 * sens, -1.5, 1.5);
+  P.yaw -= e.movementX * 0.0022 * sens * CAM_SENS;
+  P.pitch = clamp(P.pitch - e.movementY * 0.0022 * sens * CAM_SENS, -1.5, 1.5);
 }
 document.addEventListener('mousemove', onMouseMove);
 
@@ -1427,7 +1460,7 @@ window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
 // ---------- tactile (paysage, sans slide / visée / overdrive) ----------
 let touchMode = false;
-let TOUCH_SENS = 1;
+let CAM_SENS = 1;
 const stick = { id: null, ox: 0, oy: 0 };
 const look = { id: null, lx: 0, ly: 0 };
 function enableTouch() {
@@ -1452,8 +1485,8 @@ window.addEventListener('touchmove', (e) => {
       touchSprint = Math.hypot(dx, dy) > 0.92;
       $('stick-knob').style.transform = `translate(${dx * 40}px, ${dy * 40}px)`;
     } else if (t.identifier === look.id) {
-      P.yaw -= (t.clientX - look.lx) * 0.005 * TOUCH_SENS;
-      P.pitch = clamp(P.pitch - (t.clientY - look.ly) * 0.005 * TOUCH_SENS, -1.5, 1.5);
+      P.yaw -= (t.clientX - look.lx) * 0.005 * CAM_SENS;
+      P.pitch = clamp(P.pitch - (t.clientY - look.ly) * 0.005 * CAM_SENS, -1.5, 1.5);
       look.lx = t.clientX; look.ly = t.clientY;
     }
   }
@@ -1656,16 +1689,16 @@ function loadStep() {
   setTimeout(loadStep, 120);
 }
 
-// sensibilité tactile (mémorisée sur l'appareil)
-try { const v = parseInt(localStorage.getItem('c9-sens'), 10); if (v >= 40 && v <= 200) TOUCH_SENS = v / 100; } catch (e) { /* stockage indisponible */ }
-$('sens').value = Math.round(TOUCH_SENS * 100);
-$('sens-val').textContent = Math.round(TOUCH_SENS * 100);
-$('sens').addEventListener('input', (e) => {
-  const v = parseInt(e.target.value, 10);
-  TOUCH_SENS = v / 100;
-  $('sens-val').textContent = v;
-  try { localStorage.setItem('c9-sens', String(v)); } catch (err) { /* ignore */ }
-});
+// sensibilité caméra (souris et tactile), mémorisée sur l'appareil
+function setCamSens(v) {
+  CAM_SENS = v / 100;
+  for (const id of ['sens', 'sens-pause']) $(id).value = v;
+  for (const id of ['sens-val', 'sens-pause-val']) $(id).textContent = v;
+  try { localStorage.setItem('c9-sens', String(v)); } catch (e) { /* stockage indisponible */ }
+}
+try { const v = parseInt(localStorage.getItem('c9-sens'), 10); if (v >= 40 && v <= 200) CAM_SENS = v / 100; } catch (e) { /* ignore */ }
+setCamSens(Math.round(CAM_SENS * 100));
+for (const id of ['sens', 'sens-pause']) $(id).addEventListener('input', (e) => setCamSens(parseInt(e.target.value, 10)));
 if (window.matchMedia && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)) enableTouch();
 resetAmmo();
 P.bought = {};

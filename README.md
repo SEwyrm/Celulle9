@@ -16,11 +16,13 @@ Le multijoueur passe par le serveur de signalisation PeerJS (`0.peerjs.com`), qu
 - **PUMP SHOTGUN** : 8 plombs, rechargement par cartouche.
 - **SNIPER RIFLE** : lunette (zoom fort en visée), gros dégâts, tir à la tête ×2,5.
 
-Les armes supplémentaires viennent des **coffres** répartis sur la carte (14 par round). Un coffre donne son arme et ses munitions, et bascule dessus.
+Les armes supplémentaires viennent des **coffres** répartis sur la carte (6 par round). Un coffre donne son arme et ses munitions, et bascule dessus.
 
 ## Carte
 
 Carte inspirée de la structure de *Mirage* (site A au nord-est, site B à l'ouest, couloir central, fenêtre, palais, appartements, boutique et zone CT à l'est). Elle est reconstruite avec des primitives : aucun asset de Valve n'est utilisé, et la disposition n'est pas exacte au mètre près.
+
+Les murs du couloir central et de la zone CT ont des **fenêtres** : on peut tirer à travers (la vitre ne bloque pas les balles), mais on ne peut pas passer. Les murs pleins bloquent les balles, et le bot ne tire pas à travers eux.
 
 ## Règles
 
@@ -30,13 +32,15 @@ Carte inspirée de la structure de *Mirage* (site A au nord-est, site B à l'oue
 - Chaque round repart avec munitions et vie pleines ; l'argent et les achats restent pour le match.
 - Armure : 150 au départ, recharge de 55/s après 1 s sans dégâts. Elle absorbe 70 % des dégâts.
 - Dégâts des attaques du joueur ×1,25.
+- Vie de départ : **100 pour l'hôte**, **160 pour l'invité** (en multi). Solo : 100.
 - Overdrive de 8 s (cadence ×2,2, munitions infinies), rechargé par les frags, sur PC uniquement.
 
 ## Contrôles
 
 - **Clavier / souris** : WASD, souris pour viser, clic gauche tir, clic droit visée, Maj sprint, Espace saut, Ctrl ou X glissade, C accroupi, 1–3 armes, molette ou Q arme précédente, R recharge, F Overdrive, Échap pause.
 - **Manette** : stick gauche déplacement, stick droit visée, A saut, B glissade, X recharge, LB/RB armes, LT visée, RT tir, Select Overdrive, Start pause.
-- **Tactile (paysage)** : stick gauche déplacement, glisser à droite pour regarder, boutons FIRE / JUMP / R / Q / MENU. Pas de glissade, de visée ni d'Overdrive. La **sensibilité tactile** se règle dans le menu (40 à 200 %) et est mémorisée sur l'appareil.
+- **Tactile (paysage)** : stick gauche déplacement, glisser à droite pour regarder, boutons FIRE / JUMP / R / MENU. Pas de glissade, de visée ni d'Overdrive. Le changement d'arme se fait via les coffres.
+- **Sensibilité caméra** : réglable dans le menu titre et dans la pause (40 à 200 %), pour la souris comme pour le tactile. Mémorisée sur l'appareil.
 
 ## Structure
 

@@ -149,7 +149,6 @@
   <div id="stick"><div id="stick-knob"></div></div>
   <div id="t-right">
     <div class="trow">
-      <button class="tb" id="t-swap" data-act="swap">Q</button>
       <button class="tb" id="t-reload" data-act="reload">R</button>
     </div>
     <div class="trow">
@@ -176,7 +175,7 @@
     <button class="mode" id="btn-multi"><b>MODE MULTI</b><span>Inviter un ami avec un lien ou un code. Rounds jusqu'à 5 frags, match en 3 rounds gagnants, boutique entre les rounds.</span></button>
   </div>
   <div class="sens">
-    <label for="sens">SENSIBILITÉ TACTILE · <span id="sens-val">100</span>%</label>
+    <label for="sens">SENSIBILITÉ CAMÉRA · <span id="sens-val">100</span>%</label>
     <input type="range" id="sens" min="40" max="200" step="10" value="100">
   </div>
 </div>
@@ -229,6 +228,10 @@
 <div id="ov-pause" class="ov">
   <h1 style="font-size:64px">PAUSED</h1>
   <div class="sub">L'ADVERSAIRE NE S'ARRÊTE PAS</div>
+  <div class="sens">
+    <label for="sens-pause">SENSIBILITÉ CAMÉRA · <span id="sens-pause-val">100</span>%</label>
+    <input type="range" id="sens-pause" min="40" max="200" step="10" value="100">
+  </div>
   <div><button class="btn" id="btn-resume">RESUME</button></div>
   <div><button class="btn ghost" id="btn-quit">QUITTER LE DUEL</button></div>
 </div>
