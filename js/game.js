@@ -260,6 +260,7 @@ function hostTick() {
 
 // ---------- application des phases (les deux côtés) ----------
 function applyPhase(m) {
+  if (m.phase !== 'over' && m.phase !== 'off') unmuteSound();
   if (G.phase === 'paused') {
     G.queued = m;
     if (m.score) G.score = m.score;
@@ -886,8 +887,13 @@ function botUpdate(dt) {
     if (Math.random() < clamp(0.7 - d / 60, 0.3, 0.7)) hurtPlayer(9);
   }
 }
+function unmuteSound() {
+  SFX.setMute('sfx', false);
+  SFX.setMute('music', false);
+}
 function startSolo() {
   SFX.init();
+  unmuteSound();
   teardownNet();
   SOLO_ON = true;
   NET.slot = 0; NET.remoteSlot = 1;
@@ -1193,7 +1199,7 @@ function fxShot(h, weapon) {
   const p = new THREE.Vector3();
   viewRoot.getWorldPosition(p);
   const end = h.point;
-  tracer(p.x, p.y, p.z, end.x, end.y, end.z, 0xffd080, 0.05);
+  tracer(p.x, p.y, p.z, end.x, end.y, end.z, 0xffd080, 0.12);
   const fl = new THREE.PointLight(0xffb060, 1.2, 4);
   fl.position.copy(p);
   scene.add(fl);
@@ -1649,14 +1655,14 @@ function setRemoteName(name) {
 
 // ---------- boutons des menus ----------
 $('btn-solo').onclick = () => startSolo();
-$('btn-multi').onclick = () => { SFX.init(); hideAllOv(); showOv('ov-multi'); };
+$('btn-multi').onclick = () => { SFX.init(); unmuteSound(); hideAllOv(); showOv('ov-multi'); };
 $('btn-multi-back').onclick = () => { hideAllOv(); showOv('ov-title'); };
 $('btn-code-open').onclick = () => { hideAllOv(); showOv('ov-code'); $('code-status').textContent = ''; setTimeout(() => $('code-input').focus(), 50); };
 $('btn-code-back').onclick = () => { hideAllOv(); showOv('ov-multi'); };
 $('btn-code-go').onclick = () => joinByCode();
 $('code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinByCode(); });
 $('code-input').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
-$('btn-invite').onclick = () => { SFX.init(); openLobbyHost(); };
+$('btn-invite').onclick = () => { SFX.init(); unmuteSound(); openLobbyHost(); };
 $('btn-copy').onclick = () => {
   const el = $('invite-link');
   el.select();
@@ -1666,7 +1672,7 @@ $('btn-copy').onclick = () => {
 };
 $('btn-launch').onclick = () => { if (NET.host) hostStartLaunch(); };
 $('btn-lobby-back').onclick = () => { teardownNet(); hideAllOv(); showOv('ov-multi'); };
-$('btn-join-go').onclick = () => { SFX.init(); joinLobby(joinRoomId); };
+$('btn-join-go').onclick = () => { SFX.init(); unmuteSound(); joinLobby(joinRoomId); };
 $('btn-join-back').onclick = () => quitToMenu();
 $('btn-resume').onclick = () => resumeGame();
 document.querySelectorAll('[data-emo]').forEach((b) => b.addEventListener('click', () => doEmote(b.dataset.emo)));
