@@ -27,7 +27,7 @@ const OD_DURATION = 8;
 const OD_RATE = 0.45;          // délai entre tirs en Overdrive (cadence ×2.2)
 const ROUND_GOAL = 5;          // frags pour gagner un round
 const ROUNDS_TO_WIN = 3;       // rounds pour gagner le match
-const SHOP_TIME = 20;          // secondes de boutique entre rounds
+const BREAK_TIME = 5;           // secondes entre deux rounds
 const COUNTDOWN = 3;
 const RESPAWN_DELAY = 0.8;     // réapparition rapide
 const INVULN_AFTER_SPAWN = 1.0;
@@ -41,17 +41,6 @@ const WEAPONS = {
   sniper:  { name: 'SNIPER RIFLE',   dmg: 110, rate: 1.1, mag: 5, res: 15, reload: 2.6, auto: false, spread: 0.05 },
 };
 const ORDER = ['smg', 'shotgun', 'sniper'];
-
-const SHOP = [
-  { id: 'plates', name: 'CERAMIC PLATES', desc: '+25 max armor', cost: 400, max: 3,
-    apply() { P.maxArmor += 25; P.armor += 25; } },
-  { id: 'mags', name: 'EXTENDED MAGS', desc: '+20% magazine size', cost: 500, max: 2,
-    apply() { P.upg.magMul *= 1.2; } },
-  { id: 'hollow', name: 'HOLLOW POINTS', desc: '+10% weapon damage', cost: 600, max: 2,
-    apply() { P.upg.dmgMul *= 1.1; } },
-  { id: 'hands', name: 'QUICK HANDS', desc: '-15% reload time', cost: 300, max: 3,
-    apply() { P.upg.reloadMul *= 0.85; } },
-];
 
 // ---------- réseau ----------
 let SOLO_ON = false;
@@ -190,9 +179,8 @@ function onNet(m) {
     case 'phase': applyPhase(m); break;
     case 'kill':
       if (m.slot === NET.slot) {
-        P.money += KILL_MONEY;
         P.od.meter = Math.min(100, P.od.meter + KILL_OD);
-        banner('ELIMINATION +$' + KILL_MONEY);
+        banner('ELIMINATION');
       }
       break;
     default: break;
@@ -231,7 +219,7 @@ function hostKill(killerSlot) {
   if (!NET.host || G.phase !== 'play') return;
   G.score[killerSlot]++;
   send({ t: 'kill', slot: killerSlot });
-  if (killerSlot === NET.slot) { P.money += KILL_MONEY; P.od.meter = Math.min(100, P.od.meter + KILL_OD); banner('ELIMINATION +$' + KILL_MONEY); }
+  if (killerSlot === NET.slot) { P.od.meter = Math.min(100, P.od.meter + KILL_OD); banner('ELIMINATION'); }
   if (G.score[killerSlot] >= ROUND_GOAL) {
     G.rw[killerSlot]++;
     if (G.rw[killerSlot] >= ROUNDS_TO_WIN) {
@@ -240,8 +228,8 @@ function hostKill(killerSlot) {
       broadcastPhase({ phase: 'over' });
     } else {
       G.winner = killerSlot;
-      G.endsAt = nowS() + SHOP_TIME;
-      broadcastPhase({ phase: 'shop' });
+      G.endsAt = nowS() + BREAK_TIME;
+      broadcastPhase({ phase: 'break' });
     }
   } else {
     broadcastPhase({ phase: 'play' });
@@ -253,7 +241,7 @@ function hostTick() {
   if (G.phase === 'countdown') {
     G.round = 1; G.rw = [0, 0]; G.score = [0, 0]; G.endsAt = 0;
     broadcastPhase({ phase: 'play', chests: makeChests() });
-  } else if (G.phase === 'shop') {
+  } else if (G.phase === 'break') {
     hostStartRound();
   }
 }
@@ -284,15 +272,15 @@ function applyPhase(m) {
     hideAllOv();
     $('hud').classList.remove('hidden');
     if (prev !== 'play') {
-      if (prev === 'countdown' || prev === 'shop' || prev === 'lobby' || prev === 'off') { newRoundLocal(); if (m.chests) spawnChests(m.chests); }
+      if (prev === 'countdown' || prev === 'break' || prev === 'lobby' || prev === 'off') { newRoundLocal(); if (m.chests) spawnChests(m.chests); }
       banner('ROUND ' + G.round);
       requestLock();
     }
   }
-  if (m.phase === 'shop') {
+  if (m.phase === 'break') {
     setPlayerAlive(false);
     hideAllOv();
-    openShop();
+    banner('ROUND SUIVANT');
     document.exitPointerLock && document.exitPointerLock();
   }
   if (m.phase === 'over') {
@@ -328,8 +316,6 @@ function startCountdown() {
 
 function resetMatchLocal() {
   P.maxHp = NET.slot === 1 ? 160 : 100;   // l'invité commence avec plus de vie
-  P.money = 0;
-  P.bought = {};
   P.upg = { magMul: 1, dmgMul: 1, reloadMul: 1 };
   P.maxArmor = ARMOR_START;
   P.od.meter = 0;
@@ -348,15 +334,13 @@ function newRoundLocal() {
 let lastScoreKey = '';
 function updateScoreHUD() {
   if (!G.score) return;
-  const key = [G.score, G.round, G.rw, SOLO_ON, P.money].join('|');
+  const key = [G.score, G.round, G.rw, SOLO_ON].join('|');
   if (key === lastScoreKey) return;
   lastScoreKey = key;
   $('sc-me').textContent = G.score[NET.slot] || 0;
   $('sc-them').textContent = G.score[NET.remoteSlot] || 0;
-  if (SOLO_ON) { $('round-lbl').textContent = `ENTRAÎNEMENT · KILLS – MORTS`; $('money').classList.add('hidden'); $('sc-me').textContent = G.score[0] || 0; $('sc-them').textContent = G.score[1] || 0; return; }
+  if (SOLO_ON) { $('round-lbl').textContent = `ENTRAÎNEMENT · KILLS – MORTS`; $('sc-me').textContent = G.score[0] || 0; $('sc-them').textContent = G.score[1] || 0; return; }
   $('round-lbl').textContent = `ROUND ${G.round || 1} · ${ROUND_GOAL} FRAGS · MEILLEUR SUR ${ROUNDS_TO_WIN * 2 - 1} · ROUNDS ${G.rw ? G.rw[NET.slot] : 0} – ${G.rw ? G.rw[NET.remoteSlot] : 0}`;
-  $('money').textContent = '$' + P.money;
-  $('money').classList.remove('hidden');
 }
 
 // ---------- three.js ----------
@@ -1146,7 +1130,7 @@ function doOverdrive() {
   SFX.play('wave');
 }
 function togglePause() {
-  if (G.phase === 'play' || G.phase === 'shop' || G.phase === 'countdown') pauseGame();
+  if (G.phase === 'play' || G.phase === 'break' || G.phase === 'countdown') pauseGame();
   else if (G.phase === 'paused') resumeGame();
 }
 
@@ -1220,41 +1204,6 @@ function remoteFx(m) {
 // ---------- ramassage : pas de pickups en duel ----------
 
 // ---------- boutique ----------
-function openShop() {
-  const list = $('shop-list');
-  list.innerHTML = '';
-  for (const it of SHOP) {
-    const count = P.bought ? (P.bought[it.id] || 0) : 0;
-    const b = document.createElement('button');
-    b.className = 'shop-item';
-    const soldOut = it.max !== undefined && count >= it.max;
-    b.disabled = soldOut || P.money < it.cost;
-    b.innerHTML = `<b>${it.name}</b><span>${it.desc}</span><em>${soldOut ? 'MAX' : '$' + it.cost}</em>`;
-    b.onclick = () => buyItem(it);
-    list.appendChild(b);
-  }
-  $('money').textContent = '$' + P.money;
-  showOv('ov-shop');
-  updateShopTimer();
-}
-function buyItem(it) {
-  if (G.phase !== 'shop') return;
-  P.bought = P.bought || {};
-  const count = P.bought[it.id] || 0;
-  if (it.max !== undefined && count >= it.max) return;
-  if (P.money < it.cost) return;
-  P.money -= it.cost;
-  P.bought[it.id] = count + 1;
-  it.apply();
-  SFX.play('pickup');
-  openShop();
-}
-function updateShopTimer() {
-  const el = $('shop-timer');
-  if (G.phase !== 'shop') { el.textContent = ''; return; }
-  el.textContent = 'ROUND SUIVANT DANS ' + Math.max(0, Math.ceil(G.endsAt - nowS())) + 's';
-}
-
 // ---------- menus ----------
 function syncMenuClass() {
   // pas de commandes tactiles affichées sous un menu
@@ -1263,7 +1212,7 @@ function syncMenuClass() {
 function showOv(id) { $(id).classList.add('show'); syncMenuClass(); }
 function hideOv(id) { $(id).classList.remove('show'); syncMenuClass(); }
 function hideAllOv() {
-  ['ov-title', 'ov-multi', 'ov-code', 'ov-join', 'ov-lobby', 'ov-countdown', 'ov-pause', 'ov-shop', 'ov-over', 'ov-disc'].forEach(hideOv);
+  ['ov-title', 'ov-multi', 'ov-code', 'ov-join', 'ov-lobby', 'ov-countdown', 'ov-pause', 'ov-over', 'ov-disc'].forEach(hideOv);
 }
 
 function pauseGame() {
@@ -1402,7 +1351,6 @@ function update(dt) {
   sun.target.position.set(P.x, 0, P.z);
   for (let i = 0; i < lampLights.length; i++) lampLights[i].intensity = 1.2 + Math.sin(S.time * 3 + i) * 0.05;
   updateHUD();
-  if (G.phase === 'shop') updateShopTimer();
 }
 let firePressed = false;
 
@@ -1451,7 +1399,7 @@ function frame(now) {
   last = now;
   if (S.hitStop > 0) { S.hitStop -= dt; dt *= 0.2; }
   S.time += dt;
-  if (G.phase === 'play' || G.phase === 'shop' || G.phase === 'countdown') {
+  if (G.phase === 'play' || G.phase === 'break' || G.phase === 'countdown') {
     readInput(dt);
     if (G.phase === 'play') {
       update(dt);
@@ -1459,8 +1407,7 @@ function frame(now) {
       updateEffects(dt);
       updateRemoteVisual(dt);
       updateHUD();
-      if (G.phase === 'shop') updateShopTimer();
-    }
+        }
     sendState(dt);
   } else {
     readInput(0);
@@ -1485,7 +1432,7 @@ document.addEventListener('mousemove', onMouseMove);
 
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === canvas;
-  if (!locked && G.phase === 'play') pauseGame();
+  if (!locked && G.phase === 'play' && !igOpen) pauseGame();
 });
 
 canvas.addEventListener('mousedown', (e) => {
@@ -1502,6 +1449,7 @@ window.addEventListener('wheel', (e) => { if (G.phase === 'play') doSwap(e.delta
 
 window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.code === 'KeyT' && G.phase === 'play' && !e.repeat) { e.preventDefault(); openIgChat(); return; }
   if (e.code === 'Space' && G.phase === 'play') e.preventDefault();
   if (e.repeat) { keys[e.code] = true; return; }
   keys[e.code] = true;
@@ -1600,7 +1548,7 @@ function renderChat() {
   for (const c of CHAT) log.appendChild(chatLine(c));
   log.scrollTop = log.scrollHeight;
   clearTimeout(feedTimer);
-  feedTimer = setTimeout(() => { $('chat-feed').textContent = ''; }, 8000);
+  feedTimer = setTimeout(() => { $('chat-feed').textContent = ''; }, 12000);
 }
 function addChat(n, m) {
   CHAT.push({ n, m });
@@ -1615,6 +1563,29 @@ function sendChat() {
   addChat(MY_NAME, v);
   send({ t: 'chat', n: MY_NAME, m: v });
 }
+// saisie de chat directement en partie (touche T) : le message s'affiche chez les deux joueurs
+let igOpen = false;
+function openIgChat() {
+  if (igOpen || G.phase !== 'play' || !P.alive) return;
+  igOpen = true;
+  $('ig-chat').classList.remove('hidden');
+  $('ig-input').value = '';
+  if (document.exitPointerLock) document.exitPointerLock();
+  setTimeout(() => $('ig-input').focus(), 0);
+}
+function closeIgChat(send_) {
+  if (!igOpen) return;
+  const v = $('ig-input').value.trim().slice(0, 80);
+  igOpen = false;
+  $('ig-input').blur();
+  $('ig-chat').classList.add('hidden');
+  if (send_ && v) { addChat(MY_NAME, v); send({ t: 'chat', n: MY_NAME, m: v }); }
+  if (G.phase === 'play') requestLock();
+}
+$('ig-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); closeIgChat(true); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeIgChat(false); }
+});
 function doEmote(k) {
   send({ t: 'emote', k });
   addChat('*', MY_NAME + ' · ' + EMOTE_LABEL[k]);
@@ -1850,7 +1821,6 @@ setCamSens(Math.round(CAM_SENS * 100));
 for (const id of ['sens', 'sens-pause']) $(id).addEventListener('input', (e) => setCamSens(parseInt(e.target.value, 10)));
 if (window.matchMedia && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)) enableTouch();
 resetAmmo();
-P.bought = {};
 loadStep();
 requestAnimationFrame(frame);
 })();
