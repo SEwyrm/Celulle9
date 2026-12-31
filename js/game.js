@@ -494,8 +494,9 @@ const WALLS = [
 
 // ---------- armes (vue) ----------
 const MAT = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r === undefined ? 0.6 : r, metalness: m === undefined ? 0.4 : m });
-const gunDark = MAT(0x1d1f21, 0.5, 0.6);
-const gunMid = MAT(0x3b3f44, 0.5, 0.6);
+const gunDark = MAT(0x1b2360, 0.5, 0.4);   // bleu marine foncé
+const gunMid = MAT(0x2f55e0, 0.45, 0.4);   // bleu vif
+const gunOr = MAT(0xff7a18, 0.45, 0.2);    // accents orange
 const glove = MAT(0x1b1b1b, 0.9, 0);
 const weaponMeshes = {};
 function buildWeaponMeshes() {
@@ -505,13 +506,14 @@ function buildWeaponMeshes() {
     if (key === 'smg') {
       add(new THREE.BoxGeometry(0.08, 0.14, 0.45), gunDark, 0, 0, -0.2);        // culasse
       add(new THREE.BoxGeometry(0.05, 0.05, 0.22), gunDark, 0, 0.02, -0.52);    // canon
-      add(new THREE.BoxGeometry(0.06, 0.26, 0.08), gunMid, 0, -0.18, -0.2);     // chargeur
+      add(new THREE.BoxGeometry(0.06, 0.26, 0.08), gunOr, 0, -0.18, -0.2);      // chargeur orange
+      add(new THREE.BoxGeometry(0.056, 0.056, 0.07), gunOr, 0, 0.02, -0.66);    // bout de canon orange
       add(new THREE.BoxGeometry(0.06, 0.1, 0.16), gunMid, 0, -0.02, 0.1);       // crosse
       add(new THREE.BoxGeometry(0.05, 0.05, 0.12), gunMid, 0, 0.1, -0.18);      // rail de visée
     } else if (key === 'shotgun') {
       add(new THREE.BoxGeometry(0.09, 0.14, 0.7), gunDark, 0, 0, -0.3);
       add(new THREE.BoxGeometry(0.05, 0.06, 0.45), gunMid, 0, 0.04, -0.4);      // canon
-      const pump = add(new THREE.BoxGeometry(0.09, 0.08, 0.2), gunMid, 0, -0.05, -0.42);
+      const pump = add(new THREE.BoxGeometry(0.09, 0.08, 0.2), gunOr, 0, -0.05, -0.42);
       pump.userData.pump = true;
       add(new THREE.BoxGeometry(0.06, 0.16, 0.1), gunMid, 0, -0.14, 0.1);
       add(new THREE.BoxGeometry(0.05, 0.05, 0.16), gunMid, 0, 0.1, -0.15);      // rails de visée
@@ -522,6 +524,7 @@ function buildWeaponMeshes() {
       add(new THREE.BoxGeometry(0.05, 0.05, 0.7), gunDark, 0, 0.01, -0.85);     // canon long
       add(new THREE.BoxGeometry(0.06, 0.2, 0.1), gunMid, 0, -0.14, 0.02);       // poignée
       add(new THREE.BoxGeometry(0.06, 0.12, 0.2), gunMid, 0, -0.06, 0.12);      // crosse
+      add(new THREE.BoxGeometry(0.065, 0.03, 0.2), gunOr, 0, -0.01, 0.12);      // bande orange
       add(new THREE.BoxGeometry(0.07, 0.04, 0.14), gunDark, 0, 0.12, -0.2);     // support de lunette
       const lens = add(new THREE.CylinderGeometry(0.04, 0.05, 0.22, 10), gunDark, 0, 0.12, -0.2);
       lens.rotation.x = Math.PI / 2;
@@ -561,17 +564,17 @@ function makeChests() {
 }
 function buildRackMesh(w) {
   const g = new THREE.Group();
-  const dark = MAT(0x2a2a2a, 0.6, 0.5), mid = MAT(0x4a4a48, 0.5, 0.6);
+  const dark = MAT(0x1b2360, 0.5, 0.4), mid = MAT(0x2f55e0, 0.45, 0.4), orng = MAT(0xff7a18, 0.45, 0.2);
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
-  add(new THREE.BoxGeometry(0.9, 0.9, 0.08), dark, 0, 0, 0);                             // platine murale
+  add(new THREE.BoxGeometry(0.9, 0.9, 0.08), MAT(0x3a3f4f, 0.7, 0.3), 0, 0, 0);          // platine murale grise
   const glow = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.04, 0.02), new THREE.MeshBasicMaterial({ color: RACK_GLOW[w] }));
   glow.position.set(0, 0.42, 0.05); g.add(glow);
   if (w === 'smg') {
     add(new THREE.BoxGeometry(0.55, 0.12, 0.08), mid, 0, 0, 0.1);
-    add(new THREE.BoxGeometry(0.07, 0.25, 0.06), mid, 0.05, -0.18, 0.1);
+    add(new THREE.BoxGeometry(0.07, 0.25, 0.06), orng, 0.05, -0.18, 0.1);
   } else if (w === 'shotgun') {
     add(new THREE.BoxGeometry(0.75, 0.1, 0.08), mid, 0, 0, 0.1);
-    add(new THREE.BoxGeometry(0.22, 0.14, 0.08), mid, -0.2, -0.02, 0.1);
+    add(new THREE.BoxGeometry(0.22, 0.14, 0.08), orng, -0.2, -0.02, 0.1);
   } else {
     add(new THREE.BoxGeometry(0.85, 0.07, 0.07), mid, 0, 0, 0.1);
     add(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 8), dark, 0.1, 0.07, 0.1).rotation.z = Math.PI / 2;
