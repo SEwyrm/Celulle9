@@ -332,6 +332,54 @@ function newRoundLocal() {
 }
 
 let lastScoreKey = '';
+// ---------- minimap et boussole ----------
+const MM_CTX = $('mm').getContext('2d');
+const CMP_LABELS = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
+const CMP_SPANS = CMP_LABELS.map(([t, a]) => {
+  const sp = document.createElement('span');
+  sp.textContent = t;
+  $('compass').appendChild(sp);
+  return { sp, a };
+});
+function updateCompass() {
+  // cap : -z = Nord ; le cap augmente quand on tourne vers la droite
+  const heading = (((-P.yaw * 180 / Math.PI) % 360) + 360) % 360;
+  for (const c of CMP_SPANS) {
+    const d = ((c.a - heading + 540) % 360) - 180;
+    if (Math.abs(d) > 90) { c.sp.style.display = 'none'; continue; }
+    c.sp.style.display = '';
+    c.sp.style.left = (50 + d * (100 / 180)) + '%';
+    c.sp.style.fontSize = c.a % 90 === 0 ? '14px' : '11px';
+    c.sp.style.opacity = c.a % 90 === 0 ? '1' : '0.7';
+  }
+}
+function drawMinimap() {
+  const g = MM_CTX, W = 256, k = W / (ARENA * 2);
+  const X = (x) => (x + ARENA) * k, Z = (z) => (z + ARENA) * k;
+  g.fillStyle = '#141b26'; g.fillRect(0, 0, W, W);
+  g.fillStyle = '#2a3442';
+  for (const w of WALLS) g.fillRect(X(w[0]), Z(w[2]), (w[1] - w[0]) * k, (w[3] - w[2]) * k);
+  for (const c of chests) {
+    if (c.dead) continue;
+    g.fillStyle = RACK_GLOW[c.w] ? '#' + RACK_GLOW[c.w].toString(16).padStart(6, '0') : '#ffd060';
+    g.fillRect(X(c.x) - 3, Z(c.z) - 3, 6, 6);
+  }
+  if (REMOTE.seen && REMOTE.alive && G.phase !== 'off' && G.phase !== 'lobby') {
+    g.fillStyle = '#ff4d4d';
+    g.beginPath(); g.arc(X(REMOTE.x), Z(REMOTE.z), 5, 0, Math.PI * 2); g.fill();
+  }
+  if (P.alive) {
+    const cx = X(P.x), cz = Z(P.z);
+    const dx = -Math.sin(P.yaw), dz = -Math.cos(P.yaw);
+    g.fillStyle = '#4ea8ff';
+    g.beginPath();
+    g.moveTo(cx + dx * 9, cz + dz * 9);
+    g.lineTo(cx - dz * 6 - dx * 5, cz + dx * 6 - dz * 5);
+    g.lineTo(cx + dz * 6 - dx * 5, cz - dx * 6 - dz * 5);
+    g.closePath(); g.fill();
+  }
+}
+
 function updateScoreHUD() {
   if (!G.score) return;
   const key = [G.score, G.round, G.rw, SOLO_ON].join('|');
@@ -1338,6 +1386,8 @@ function updateTimers(dt) {
 }
 
 function update(dt) {
+  updateCompass();
+  drawMinimap();
   readInput(dt);
   updatePlayer(dt);
   updateTimers(dt);
